@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Sekani Kindergarten Portal",
   "short_name": "Sekani",
   "description": "Expect Excellence • Early Years Portal in Lilongwe (Area 3/028)",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FAF8FF",
@@ -10,9 +12,15 @@
   "icons": [
     {
       "src": "/sekani-icon.svg",
-      "sizes": "any",
+      "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/sekani-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
