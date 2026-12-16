@@ -15,17 +15,102 @@
     <!-- Corporate Purple Theme Color for Android & Mobile Browsers -->
     <meta name="theme-color" content="#5C00DF" />
 
-    <!-- Android / Chrome Web App Manifest -->
-    <link rel="manifest" href="/manifest.json" />
+    <!-- Dynamic Manifest Link (Populated with 192x192 & 512x512 PNG Icons for Android Chrome) -->
+    <link id="pwa-manifest" rel="manifest" href="/manifest.json" />
 
-    <!-- Browser Tab & Home Screen Emblem -->
+    <!-- Browser Tab & Apple Home Screen Emblem -->
     <link rel="icon" type="image/svg+xml" href="/sekani-icon.svg" />
-    <link rel="apple-touch-icon" href="/sekani-icon.svg" />
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="/sekani-icon.svg" />
 
     <!-- iPhone / iPad Standalone App Mode ("Add to Home Screen") -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sekani Portal" />
+
+    <script>
+      (function () {
+        const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="112" fill="#FFFFFF" />
+          <ellipse cx="256" cy="76" rx="13" ry="26" fill="#16A34A" />
+          <ellipse cx="224" cy="64" rx="13" ry="26" transform="rotate(-22 224 64)" fill="#C40911" />
+          <ellipse cx="288" cy="64" rx="13" ry="26" transform="rotate(22 288 64)" fill="#1524E1" />
+          <ellipse cx="226" cy="102" rx="13" ry="24" transform="rotate(-35 226 102)" fill="#F97316" />
+          <ellipse cx="286" cy="102" rx="13" ry="24" transform="rotate(35 286 102)" fill="#F97316" />
+          <ellipse cx="182" cy="88" rx="13" ry="26" transform="rotate(-32 182 88)" fill="#F97316" />
+          <ellipse cx="330" cy="88" rx="13" ry="26" transform="rotate(32 330 88)" fill="#F97316" />
+          <ellipse cx="148" cy="106" rx="13" ry="26" transform="rotate(-48 148 106)" fill="#C40911" />
+          <ellipse cx="364" cy="106" rx="13" ry="26" transform="rotate(48 364 106)" fill="#C40911" />
+          <ellipse cx="118" cy="140" rx="13" ry="26" transform="rotate(-62 118 140)" fill="#16A34A" />
+          <ellipse cx="394" cy="140" rx="13" ry="26" transform="rotate(62 394 140)" fill="#16A34A" />
+          <ellipse cx="92" cy="174" rx="13" ry="26" transform="rotate(-78 92 174)" fill="#F97316" />
+          <ellipse cx="420" cy="174" rx="13" ry="26" transform="rotate(78 420 174)" fill="#F97316" />
+          <ellipse cx="110" cy="208" rx="13" ry="24" transform="rotate(-100 110 208)" fill="#1524E1" />
+          <ellipse cx="402" cy="208" rx="13" ry="24" transform="rotate(100 402 208)" fill="#1524E1" />
+          <ellipse cx="102" cy="242" rx="13" ry="24" transform="rotate(-125 102 242)" fill="#C40911" />
+          <ellipse cx="410" cy="242" rx="13" ry="24" transform="rotate(125 410 242)" fill="#C40911" />
+          <ellipse cx="160" cy="152" rx="13" ry="24" transform="rotate(-20 160 152)" fill="#1524E1" />
+          <ellipse cx="352" cy="152" rx="13" ry="24" transform="rotate(20 352 152)" fill="#1524E1" />
+          <ellipse cx="200" cy="140" rx="13" ry="24" transform="rotate(-12 200 140)" fill="#1524E1" />
+          <ellipse cx="312" cy="140" rx="13" ry="24" transform="rotate(12 312 140)" fill="#C40911" />
+          <ellipse cx="234" cy="144" rx="13" ry="24" transform="rotate(12 234 144)" fill="#C40911" />
+          <ellipse cx="282" cy="174" rx="13" ry="24" transform="rotate(24 282 174)" fill="#F97316" />
+          <ellipse cx="226" cy="182" rx="13" ry="24" transform="rotate(-24 226 182)" fill="#F97316" />
+          <ellipse cx="152" cy="224" rx="13" ry="24" transform="rotate(-85 152 224)" fill="#16A34A" />
+          <ellipse cx="178" cy="254" rx="13" ry="24" transform="rotate(-135 178 254)" fill="#F97316" />
+          <ellipse cx="334" cy="254" rx="13" ry="24" transform="rotate(135 334 254)" fill="#F97316" />
+          <ellipse cx="200" cy="284" rx="13" ry="24" transform="rotate(15 200 284)" fill="#1524E1" />
+          <ellipse cx="312" cy="284" rx="13" ry="24" transform="rotate(-15 312 284)" fill="#1524E1" />
+          <path d="M214 348 Q230 280 188 224 Q158 190 124 178 Q166 182 204 212 Q192 174 182 144 Q208 178 230 216 L252 126 L262 216 Q286 178 316 144 Q306 174 290 212 Q332 182 388 178 Q350 190 324 224 Q282 280 298 348 Z" fill="#5C00DF" />
+          <path d="M241 276 A15 15 0 0 1 271 276 L271 308 L241 308 Z" fill="#FFFFFF" />
+          <line x1="256" y1="261" x2="256" y2="308" stroke="#5C00DF" stroke-width="4" />
+          <line x1="241" y1="286" x2="271" y2="286" stroke="#5C00DF" stroke-width="4" />
+          <path d="M144 356 Q174 326 208 352 Z" fill="#84CC16" />
+          <path d="M304 352 Q338 326 368 356 Z" fill="#84CC16" />
+          <path d="M208 360 Q256 348 304 360 L256 386 Z" fill="#84CC16" />
+          <path d="M140 364 Q196 342 256 388 Q316 342 372 364 L372 382 Q316 360 256 400 Q196 360 140 382 Z" fill="#5C00DF" />
+          <text x="256" y="466" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="58" letter-spacing="3">
+            <tspan fill="#C40911">S</tspan><tspan fill="#5C00DF">E</tspan><tspan fill="#D9008D">K</tspan><tspan fill="#1524E1">A</tspan><tspan fill="#F97316">N</tspan><tspan fill="#16A34A">I</tspan>
+          </text>
+        </svg>`;
+
+        const img = new Image();
+        img.onload = function () {
+          function makePng(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, size, size);
+            return canvas.toDataURL('image/png');
+          }
+          const png192 = makePng(192);
+          const png512 = makePng(512);
+          const appleLink = document.getElementById('apple-touch-icon');
+          if (appleLink) appleLink.href = png512;
+
+          const manifest = {
+            id: window.location.origin + '/',
+            name: 'Sekani Kindergarten Portal',
+            short_name: 'Sekani',
+            description: 'Expect Excellence • Early Years Portal in Lilongwe (Area 3/028)',
+            start_url: window.location.origin + '/',
+            scope: window.location.origin + '/',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#FAF8FF',
+            theme_color: '#5C00DF',
+            icons: [
+              { src: png192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: png512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            ],
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestLink = document.getElementById('pwa-manifest');
+          if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      })();
+    </script>
   </head>
   <body class="bg-[#FAF8FF] text-stone-900 antialiased">
     <div id="root"></div>
