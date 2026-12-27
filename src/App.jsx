@@ -45,6 +45,9 @@ import {
   Receipt,
   CheckSquare,
   FileSpreadsheet,
+  Eye,
+  EyeOff,
+  RefreshCw,
 } from 'lucide-react';
 import { initializeApp } from 'firebase/app';
 import {
@@ -83,6 +86,8 @@ try {
 } catch (err) {
   console.warn('Firebase initialization fallback to local mode:', err);
 }
+
+const generateFourDigitPin = () => String(Math.floor(1000 + Math.random() * 9000));
 
 // =========================================================================
 // SCHOOL CONSTANTS & INITIAL DATA (SEKANI KINDERGARTEN PORTAL)
@@ -129,6 +134,7 @@ const INITIAL_STUDENTS = [
     classId: 'dandelions',
     guardianName: 'Grace Banda',
     guardianPhone: '0999412880',
+    loginPin: '4821',
     allergy: 'Peanuts',
     status: 'in',
     checkInTime: '07:45 AM',
@@ -145,6 +151,7 @@ const INITIAL_STUDENTS = [
     classId: 'daisies',
     guardianName: 'Chisomo Nyirenda',
     guardianPhone: '0888310445',
+    loginPin: '7392',
     allergy: 'None',
     status: 'in',
     checkInTime: '08:05 AM',
@@ -160,6 +167,7 @@ const INITIAL_STUDENTS = [
     classId: 'daffodils',
     guardianName: 'Thokozani Phiri',
     guardianPhone: '0991204771',
+    loginPin: '5614',
     allergy: 'Dairy',
     status: 'out',
     checkInTime: 'Not arrived yet',
@@ -254,6 +262,8 @@ const INITIAL_STAFF = [
     id: 'st1',
     name: 'Miss Chirwa',
     role: 'Lead Educator • Daisies House (9m–2y)',
+    phone: '0999111222',
+    loginPin: '2104',
     qualification: 'Diploma in Early Childhood Development • Pediatric First Aid',
     bio: 'Nurturing Sekani’s youngest babies with gentle sensory play, safe routines, and warm communication.',
     photoUrl: '',
@@ -262,6 +272,8 @@ const INITIAL_STAFF = [
     id: 'st2',
     name: 'Mrs. Gondwe',
     role: 'Senior Educator • Dandelions House (2–3y)',
+    phone: '0888222333',
+    loginPin: '3418',
     qualification: 'Montessori & Cambridge Early Years Certified (7 yrs exp.)',
     bio: 'Passionate about toddler independence, potty-training support, language growth, and joyful curiosity.',
     photoUrl: '',
@@ -270,6 +282,8 @@ const INITIAL_STAFF = [
     id: 'st3',
     name: 'Mrs. Kamanga',
     role: 'Lead Educator • Dianthus House (3–4y)',
+    phone: '0991333444',
+    loginPin: '4927',
     qualification: 'B.Ed Early Childhood Education • Phonics Specialist',
     bio: 'Guides learners through Cambridge phonics, numeracy foundations, and collaborative social play.',
     photoUrl: '',
@@ -278,6 +292,8 @@ const INITIAL_STAFF = [
     id: 'st4',
     name: 'Mrs. Mhone',
     role: 'Reception Lead • Daffodils House (4–5y)',
+    phone: '0881444555',
+    loginPin: '6185',
     qualification: 'Cambridge Primary Readiness & Montessori Lead (9 yrs exp.)',
     bio: 'Prepares Reception graduates for confident transition into primary school with strong character values.',
     photoUrl: '',
@@ -599,16 +615,31 @@ export default function App() {
   const [schoolInfoTab, setSchoolInfoTab] = useState('about');
 
   // Role Authentication & Privacy Filtering
-  const [authenticatedRoles, setAuthenticatedRoles] = useState({
-    parent: false,
-    teacher: false,
-    admin: false,
-    finance: false,
+  const [authenticatedRoles, setAuthenticatedRoles] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('sekani_auth_roles');
+      return saved
+        ? JSON.parse(saved)
+        : { parent: false, teacher: false, admin: false, finance: false };
+    } catch {
+      return { parent: false, teacher: false, admin: false, finance: false };
+    }
   });
   const [authModalRole, setAuthModalRole] = useState(null);
   const [authInput, setAuthInput] = useState('');
+  const [authPinInput, setAuthPinInput] = useState('');
   const [authError, setAuthError] = useState('');
-  const [loggedInGuardianPhone, setLoggedInGuardianPhone] = useState('');
+  const [showAuthInput, setShowAuthInput] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState(0);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [loggedInGuardianPhone, setLoggedInGuardianPhone] = useState(() => {
+    try {
+      return sessionStorage.getItem('sekani_guardian_phone') || '';
+    } catch {
+      return '';
+    }
+  });
   const [selectedChildId, setSelectedChildId] = useState('s1');
 
   // Core Data States (Synced to Firestore)
@@ -706,6 +737,7 @@ export default function App() {
   const [broadcastInput, setBroadcastInput] = useState('');
   const [newStaffName, setNewStaffName] = useState('');
   const [newStaffRole, setNewStaffRole] = useState('');
+  const [newStaffPhone, setNewStaffPhone] = useState('');
   const [newStaffQual, setNewStaffQual] = useState('');
   const [newStaffBio, setNewStaffBio] = useState('');
   const [newEventTitle, setNewEventTitle] = useState('');
@@ -739,6 +771,29 @@ export default function App() {
   // FIREBASE REAL-TIME SYNC & OFFLINE PERSISTENCE
   // =========================================================================
   useEffect(() => {
+    try {
+      sessionStorage.setItem('sekani_auth_roles', JSON.stringify(authenticatedRoles));
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }, [authenticatedRoles]);
+
+  useEffect(() => {
+    if (!lockoutUntil) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((lockoutUntil - Date.now()) / 1000));
+      setLockoutSeconds(remaining);
+      if (remaining === 0) {
+        setLockoutUntil(0);
+        setFailedAttempts(0);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutUntil]);
+
+  useEffect(() => {
     if (!db || !auth) return;
     let unsubscribe = () => {};
 
@@ -753,10 +808,22 @@ export default function App() {
               const data = snapshot.data();
               isRemoteUpdateRef.current = true;
               if (Array.isArray(data.students) && data.students.length > 0) {
-                setStudents(data.students);
+                setStudents(
+                  data.students.map((s) => ({
+                    ...s,
+                    loginPin: s.loginPin || generateFourDigitPin(),
+                  }))
+                );
               }
               if (Array.isArray(data.feed)) setFeed(data.feed);
-              if (Array.isArray(data.staffMembers) && data.staffMembers.length > 0) setStaffMembers(data.staffMembers);
+              if (Array.isArray(data.staffMembers) && data.staffMembers.length > 0) {
+                setStaffMembers(
+                  data.staffMembers.map((st) => ({
+                    ...st,
+                    loginPin: st.loginPin || generateFourDigitPin(),
+                  }))
+                );
+              }
               if (Array.isArray(data.activities)) setActivities(data.activities);
               if (Array.isArray(data.fees) && data.fees.length > 0) setFees(data.fees);
               if (Array.isArray(data.expenses)) setExpenses(data.expenses);
@@ -840,6 +907,19 @@ export default function App() {
     return digits.length > 9 ? digits.slice(-9) : digits;
   };
 
+  const toWhatsAppNumber = (raw) => {
+    const local = normalizePhone(raw);
+    return local ? `265${local}` : '';
+  };
+
+  const buildWhatsAppPinUrl = (phone, name, roleLabel, pin) => {
+    const waNum = toWhatsAppNumber(phone);
+    const text = `Welcome to Sekani Kindergarten Portal, ${name}! Your private ${roleLabel} login PIN is *${pin}*. Please keep it private and do not share it with anyone.`;
+    return waNum
+      ? `https://wa.me/${waNum}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  };
+
   const familyChildren = loggedInGuardianPhone
     ? students.filter(
         (s) => normalizePhone(s.guardianPhone) === normalizePhone(loggedInGuardianPhone)
@@ -920,7 +1000,7 @@ export default function App() {
   }, {});
 
   // =========================================================================
-  // ROLE ACCESS & PIN VERIFICATION
+  // ROLE ACCESS & PIN VERIFICATION (WHATSAPP ONE-CLICK PER-USER PINS)
   // =========================================================================
   const DIRECTOR_LOGIN_PHONE = normalizePhone('0998417873');
 
@@ -939,7 +1019,9 @@ export default function App() {
       return;
     }
     setAuthInput('');
+    setAuthPinInput('');
     setAuthError('');
+    setShowAuthInput(false);
     setAuthModalRole(targetRole);
   };
 
@@ -947,16 +1029,41 @@ export default function App() {
     setAuthenticatedRoles((prev) => ({ ...prev, [targetRole]: false }));
     if (targetRole === 'parent') {
       setLoggedInGuardianPhone('');
+      try {
+        sessionStorage.removeItem('sekani_guardian_phone');
+      } catch {
+        // Ignore storage errors
+      }
     }
     setRole('landing');
     triggerToast('Portal locked');
   };
 
+  const recordFailedAuth = (message) => {
+    const nextAttempts = failedAttempts + 1;
+    setFailedAttempts(nextAttempts);
+    if (nextAttempts >= 5) {
+      setLockoutUntil(Date.now() + 30000);
+      setAuthError('Too many failed attempts. Please wait 30 seconds before trying again.');
+    } else {
+      setAuthError(`${message} (${5 - nextAttempts} attempt${5 - nextAttempts === 1 ? '' : 's'} left)`);
+    }
+  };
+
   const handleVerifyRoleAuth = (e) => {
     e.preventDefault();
+    if (lockoutSeconds > 0) return;
+
     if (authModalRole === 'parent') {
       if (isDirectorPhoneLogin(authInput)) {
-        setLoggedInGuardianPhone(authInput.trim());
+        const phone = authInput.trim();
+        setLoggedInGuardianPhone(phone);
+        try {
+          sessionStorage.setItem('sekani_guardian_phone', phone);
+        } catch {
+          // Ignore storage errors
+        }
+        setFailedAttempts(0);
         setAuthenticatedRoles((prev) => ({ ...prev, parent: true }));
         setRole('parent');
         setAuthModalRole(null);
@@ -964,55 +1071,73 @@ export default function App() {
         return;
       }
       const cleaned = normalizePhone(authInput);
+      const enteredPin = authPinInput.trim();
       if (cleaned.length < 7) {
-        setAuthError('Please enter a valid Malawian phone number (e.g. 0999 412 880).');
+        recordFailedAuth('Please enter a valid Malawian phone number.');
         return;
       }
       const matched = students.filter(
         (s) => normalizePhone(s.guardianPhone) === cleaned
       );
       if (matched.length === 0) {
-        setAuthError(
-          `No match for ${authInput.trim()}. Check Director → Students or try 0999412880.`
-        );
+        recordFailedAuth('Phone number not recognized.');
         return;
       }
-      setLoggedInGuardianPhone(authInput.trim());
-      setSelectedChildId(matched[0].id);
+      const pinMatched = matched.find((s) => (s.loginPin || '') === enteredPin);
+      if (!pinMatched) {
+        recordFailedAuth('Incorrect 4-digit Parent PIN.');
+        return;
+      }
+      const phone = authInput.trim();
+      setLoggedInGuardianPhone(phone);
+      try {
+        sessionStorage.setItem('sekani_guardian_phone', phone);
+      } catch {
+        // Ignore storage errors
+      }
+      setFailedAttempts(0);
+      setSelectedChildId(pinMatched.id);
       setAuthenticatedRoles((prev) => ({ ...prev, parent: true }));
       setRole('parent');
       setAuthModalRole(null);
-      triggerToast(`Welcome, ${matched[0].guardianName}!`);
+      triggerToast(`Welcome, ${pinMatched.guardianName}!`);
     } else if (authModalRole === 'teacher') {
-      if (authInput.trim() === '2025' || isDirectorPhoneLogin(authInput)) {
+      const entered = authInput.trim();
+      const matchedStaff = staffMembers.find((st) => st.loginPin === entered);
+      if (matchedStaff || entered === '2025' || isDirectorPhoneLogin(entered)) {
+        setFailedAttempts(0);
         setAuthenticatedRoles((prev) => ({ ...prev, teacher: true }));
         setRole('teacher');
         setAuthModalRole(null);
         triggerToast(
-          isDirectorPhoneLogin(authInput)
+          matchedStaff
+            ? `Welcome, ${matchedStaff.name}!`
+            : isDirectorPhoneLogin(entered)
             ? 'Director login verified • Classroom Mode unlocked'
             : 'Staff PIN verified • Classroom Mode unlocked'
         );
       } else {
-        setAuthError('Invalid Staff PIN or Director phone. Please check with Sekani Administration.');
+        recordFailedAuth('Invalid credentials.');
       }
     } else if (authModalRole === 'admin') {
       if (authInput.trim() === '8520' || isDirectorPhoneLogin(authInput)) {
+        setFailedAttempts(0);
         setAuthenticatedRoles((prev) => ({ ...prev, admin: true }));
         setRole('admin');
         setAuthModalRole(null);
         triggerToast('Director login verified • Admin Portal unlocked');
       } else {
-        setAuthError('Invalid Director PIN or phone. Access restricted to School Director.');
+        recordFailedAuth('Invalid Director credentials.');
       }
     } else if (authModalRole === 'finance') {
       if (authInput.trim() === '3690') {
+        setFailedAttempts(0);
         setAuthenticatedRoles((prev) => ({ ...prev, finance: true }));
         setRole('finance');
         setAuthModalRole(null);
         triggerToast('Finance PIN verified • Bursar Portal unlocked');
       } else {
-        setAuthError('Invalid Finance PIN. Access restricted to Bursar & Director.');
+        recordFailedAuth('Invalid Finance PIN.');
       }
     }
   };
@@ -1546,7 +1671,7 @@ export default function App() {
   };
 
   // =========================================================================
-  // DIRECTOR ADMIN HANDLERS
+  // DIRECTOR ADMIN HANDLERS (WITH PIN GENERATION & RESET)
   // =========================================================================
   const handleEnrollStudent = (e) => {
     e.preventDefault();
@@ -1558,12 +1683,14 @@ export default function App() {
       .join('')
       .toUpperCase()
       .slice(0, 2);
+    const loginPin = generateFourDigitPin();
     const created = {
       id: `s-${Date.now()}`,
       name: newStudentName.trim(),
       classId: newStudentClass,
       guardianName: newGuardianName.trim(),
       guardianPhone: newGuardianPhone.trim(),
+      loginPin,
       allergy: newStudentAllergy.trim() || 'None',
       status: 'in',
       checkInTime: 'Enrolled Today',
@@ -1582,7 +1709,25 @@ export default function App() {
     setNewGuardianName('');
     setNewGuardianPhone('');
     setNewStudentAllergy('None');
-    triggerToast(`${created.name} enrolled! Parent can sign in with ${created.guardianPhone}.`);
+    triggerToast(`${created.name} enrolled! Parent PIN: ${loginPin} — tap WhatsApp to send.`);
+  };
+
+  const handleResetStudentPin = (studentId) => {
+    const newPin = generateFourDigitPin();
+    const target = students.find((s) => s.id === studentId);
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, loginPin: newPin } : s))
+    );
+    triggerToast(`New PIN ${newPin} generated for ${target?.guardianName || 'parent'}`);
+  };
+
+  const handleResetStaffPin = (staffId) => {
+    const newPin = generateFourDigitPin();
+    const target = staffMembers.find((st) => st.id === staffId);
+    setStaffMembers((prev) =>
+      prev.map((st) => (st.id === staffId ? { ...st, loginPin: newPin } : st))
+    );
+    triggerToast(`New PIN ${newPin} generated for ${target?.name || 'educator'}`);
   };
 
   const handleStaffPhotoUpload = async (staffId, e) => {
@@ -1598,12 +1743,15 @@ export default function App() {
   const handleAddStaffMember = (e) => {
     e.preventDefault();
     if (!newStaffName.trim() || !newStaffRole.trim()) return;
+    const loginPin = generateFourDigitPin();
     setStaffMembers((prev) => [
       ...prev,
       {
         id: `st-${Date.now()}`,
         name: newStaffName.trim(),
         role: newStaffRole.trim(),
+        phone: newStaffPhone.trim(),
+        loginPin,
         qualification: newStaffQual.trim() || 'Early Childhood Educator',
         bio: newStaffBio.trim() || 'Dedicated to nurturing excellence at Sekani Kindergarten.',
         photoUrl: '',
@@ -1611,9 +1759,10 @@ export default function App() {
     ]);
     setNewStaffName('');
     setNewStaffRole('');
+    setNewStaffPhone('');
     setNewStaffQual('');
     setNewStaffBio('');
-    triggerToast('Staff profile added to Meet Our Team!');
+    triggerToast(`Staff added! PIN: ${loginPin} — tap WhatsApp to send.`);
   };
 
   const handleDeleteStudent = (studentId) => {
@@ -3823,7 +3972,7 @@ export default function App() {
                     >
                       <h3 className="text-xs font-extrabold text-[#5C00DF] flex items-center gap-1.5">
                         <UserPlus className="w-4 h-4" />
-                        <span>Enroll New Learner</span>
+                        <span>Enroll New Learner (Auto-Generates PIN)</span>
                       </h3>
                       <input
                         type="text"
@@ -3873,7 +4022,7 @@ export default function App() {
                         type="submit"
                         className="w-full bg-[#5C00DF] text-white py-2.5 rounded-xl text-xs font-bold"
                       >
-                        Save Learner & Activate Parent Login
+                        Save Learner & Generate Parent PIN
                       </button>
                     </form>
 
@@ -3888,30 +4037,60 @@ export default function App() {
                       ) : (
                         students.map((s) => {
                           const house = CLASSROOMS.find((c) => c.id === s.classId);
+                          const pin = s.loginPin || '0000';
                           return (
                             <div
                               key={s.id}
-                              className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs flex items-center justify-between gap-2"
+                              className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs space-y-2"
                             >
-                              <div className="min-w-0">
-                                <p className="font-extrabold text-stone-900 truncate">{s.name}</p>
-                                <p className="text-[10px] text-stone-500 truncate">
-                                  {house?.name} • Guardian: {s.guardianName} ({s.guardianPhone})
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#5C00DF]">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-extrabold text-stone-900 truncate">{s.name}</p>
+                                  <p className="text-[10px] text-stone-500 truncate">
+                                    {house?.name} • {s.guardianName} ({s.guardianPhone})
+                                  </p>
+                                </div>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#5C00DF] shrink-0">
                                   {s.qrCode}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteStudent(s.id)}
-                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#C40911] transition"
-                                  title={`Remove ${s.name}`}
-                                  aria-label={`Delete ${s.name}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                              </div>
+                              <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-purple-100/70">
+                                <span className="text-[10px] font-bold text-stone-700">
+                                  PIN: <span className="tracking-widest font-black text-[#5C00DF]">{pin}</span>
+                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <a
+                                    href={buildWhatsAppPinUrl(
+                                      s.guardianPhone,
+                                      s.guardianName,
+                                      `Parent (${s.name})`,
+                                      pin
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    <span>Send PIN</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResetStudentPin(s.id)}
+                                    className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-[#5C00DF] transition"
+                                    title="Reset / Regenerate PIN"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteStudent(s.id)}
+                                    className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#C40911] transition"
+                                    title={`Remove ${s.name}`}
+                                    aria-label={`Delete ${s.name}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           );
@@ -3925,58 +4104,93 @@ export default function App() {
                   <div className="space-y-3">
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2.5">
                       <h3 className="text-xs font-extrabold text-[#5C00DF]">
-                        Teacher Profiles & Portraits
+                        Teacher Profiles & Private PINs
                       </h3>
                       {staffMembers.length === 0 ? (
                         <p className="text-[11px] text-stone-500 text-center py-3">
                           No staff profiles listed yet. Use the form below to add an educator.
                         </p>
                       ) : (
-                        staffMembers.map((st) => (
-                          <div
-                            key={st.id}
-                            className="p-3 rounded-2xl bg-[#FAF8FF] border border-purple-100 flex items-center gap-3"
-                          >
-                            {st.photoUrl ? (
-                              <img
-                                src={st.photoUrl}
-                                alt={st.name}
-                                className="w-12 h-12 rounded-2xl object-cover border border-purple-200 shrink-0"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 rounded-2xl bg-purple-100 text-[#5C00DF] font-extrabold text-sm flex items-center justify-center shrink-0">
-                                {st.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-extrabold text-stone-900 truncate">
-                                {st.name}
-                              </p>
-                              <p className="text-[10px] font-semibold text-[#5C00DF] truncate">
-                                {st.role}
-                              </p>
-                              <label className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#1524E1] cursor-pointer">
-                                <Upload className="w-3 h-3" />
-                                <span>{st.photoUrl ? 'Update Portrait' : 'Upload Photo'}</span>
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => handleStaffPhotoUpload(st.id, e)}
-                                  className="hidden"
-                                />
-                              </label>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteStaffMember(st.id)}
-                              className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#C40911] transition shrink-0"
-                              title={`Remove ${st.name}`}
-                              aria-label={`Delete ${st.name}`}
+                        staffMembers.map((st) => {
+                          const pin = st.loginPin || '0000';
+                          return (
+                            <div
+                              key={st.id}
+                              className="p-3 rounded-2xl bg-[#FAF8FF] border border-purple-100 space-y-2"
                             >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))
+                              <div className="flex items-center gap-3">
+                                {st.photoUrl ? (
+                                  <img
+                                    src={st.photoUrl}
+                                    alt={st.name}
+                                    className="w-12 h-12 rounded-2xl object-cover border border-purple-200 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-2xl bg-purple-100 text-[#5C00DF] font-extrabold text-sm flex items-center justify-center shrink-0">
+                                    {st.name.slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-extrabold text-stone-900 truncate">
+                                    {st.name}
+                                  </p>
+                                  <p className="text-[10px] font-semibold text-[#5C00DF] truncate">
+                                    {st.role}
+                                  </p>
+                                  <label className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#1524E1] cursor-pointer">
+                                    <Upload className="w-3 h-3" />
+                                    <span>{st.photoUrl ? 'Update Portrait' : 'Upload Photo'}</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={(e) => handleStaffPhotoUpload(st.id, e)}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteStaffMember(st.id)}
+                                  className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#C40911] transition shrink-0"
+                                  title={`Remove ${st.name}`}
+                                  aria-label={`Delete ${st.name}`}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-purple-100/70">
+                                <span className="text-[10px] font-bold text-stone-700">
+                                  Staff PIN: <span className="tracking-widest font-black text-[#1524E1]">{pin}</span>
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <a
+                                    href={buildWhatsAppPinUrl(
+                                      st.phone || '',
+                                      st.name,
+                                      'Teacher',
+                                      pin
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    <span>Send PIN</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResetStaffPin(st.id)}
+                                    className="p-1.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-[#5C00DF] transition"
+                                    title="Reset / Regenerate Staff PIN"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
                       )}
                     </div>
 
@@ -3995,14 +4209,23 @@ export default function App() {
                         placeholder="Educator Name"
                         className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2 text-xs"
                       />
-                      <input
-                        type="text"
-                        required
-                        value={newStaffRole}
-                        onChange={(e) => setNewStaffRole(e.target.value)}
-                        placeholder="House & Role (e.g. Assistant • Daisies)"
-                        className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2 text-xs"
-                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          required
+                          value={newStaffRole}
+                          onChange={(e) => setNewStaffRole(e.target.value)}
+                          placeholder="House & Role"
+                          className="bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2 text-xs"
+                        />
+                        <input
+                          type="tel"
+                          value={newStaffPhone}
+                          onChange={(e) => setNewStaffPhone(e.target.value)}
+                          placeholder="WhatsApp (0999...)"
+                          className="bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
                       <input
                         type="text"
                         value={newStaffQual}
@@ -4014,7 +4237,7 @@ export default function App() {
                         type="submit"
                         className="w-full bg-[#5C00DF] text-white py-2 rounded-xl text-xs font-bold"
                       >
-                        Add Educator Profile
+                        Add Educator & Generate PIN
                       </button>
                     </form>
                   </div>
@@ -4733,24 +4956,80 @@ export default function App() {
                     <label className="text-[10px] font-bold uppercase text-stone-500 block mb-1">
                       {authModalRole === 'parent'
                         ? 'Registered Guardian Phone Number'
-                        : 'Enter 4-Digit School PIN'}
+                        : 'Enter School PIN'}
                     </label>
-                    <input
-                      type={authModalRole === 'parent' ? 'tel' : 'password'}
-                      maxLength={authModalRole === 'parent' ? 15 : 4}
-                      required
-                      value={authInput}
-                      onChange={(e) => setAuthInput(e.target.value)}
-                      placeholder={
-                        authModalRole === 'parent' ? 'e.g. 0999 412 880' : '••••'
-                      }
-                      className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2.5 text-sm font-bold tracking-widest focus:outline-none focus:border-[#5C00DF]"
-                    />
+                    <div className="relative">
+                      <input
+                        type={
+                          authModalRole === 'parent'
+                            ? 'tel'
+                            : showAuthInput
+                            ? 'text'
+                            : 'password'
+                        }
+                        maxLength={authModalRole === 'parent' ? 15 : 12}
+                        required
+                        disabled={lockoutSeconds > 0}
+                        value={authInput}
+                        onChange={(e) => setAuthInput(e.target.value)}
+                        placeholder={
+                          authModalRole === 'parent' ? 'e.g. 0999 412 880' : '••••'
+                        }
+                        className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2.5 pr-10 text-sm font-bold tracking-widest focus:outline-none focus:border-[#5C00DF] disabled:opacity-60"
+                      />
+                      {authModalRole !== 'parent' && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAuthInput((prev) => !prev)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-[#5C00DF] p-1"
+                          aria-label={showAuthInput ? 'Hide PIN' : 'Show PIN'}
+                        >
+                          {showAuthInput ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {authModalRole === 'parent' && (
+                      <div className="mt-2.5">
+                        <label className="text-[10px] font-bold uppercase text-stone-500 block mb-1">
+                          Private 4-Digit Parent PIN
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showAuthInput ? 'text' : 'password'}
+                            maxLength={4}
+                            required={!isDirectorPhoneLogin(authInput)}
+                            disabled={lockoutSeconds > 0}
+                            value={authPinInput}
+                            onChange={(e) => setAuthPinInput(e.target.value)}
+                            placeholder="••••"
+                            className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2.5 pr-10 text-sm font-bold tracking-widest focus:outline-none focus:border-[#5C00DF] disabled:opacity-60"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowAuthInput((prev) => !prev)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-[#5C00DF] p-1"
+                            aria-label={showAuthInput ? 'Hide PIN' : 'Show PIN'}
+                          >
+                            {showAuthInput ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <p className="text-[10px] text-stone-500 mt-1">
                       {authModalRole === 'parent' &&
-                        'Enter the phone number registered with Sekani Kindergarten Admissions.'}
+                        'Enter your phone number and the private 4-digit PIN sent to you via WhatsApp.'}
                       {authModalRole === 'teacher' &&
-                        'Authorized Sekani educators only. Contact Administration if locked.'}
+                        'Enter your personal Staff PIN sent via WhatsApp. Contact Administration if locked.'}
                       {authModalRole === 'finance' &&
                         'Authorized Finance Officer & Bursar access only.'}
                       {authModalRole === 'admin' &&
@@ -4766,9 +5045,12 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="w-full bg-[#5C00DF] hover:bg-[#4A00B5] text-white py-2.5 rounded-xl font-bold shadow-sm transition"
+                    disabled={lockoutSeconds > 0}
+                    className="w-full bg-[#5C00DF] hover:bg-[#4A00B5] disabled:bg-stone-400 text-white py-2.5 rounded-xl font-bold shadow-sm transition"
                   >
-                    Unlock Portal
+                    {lockoutSeconds > 0
+                      ? `Locked (${lockoutSeconds}s)`
+                      : 'Unlock Portal'}
                   </button>
                 </form>
               </div>
