@@ -752,7 +752,9 @@ export default function App() {
             if (snapshot.exists()) {
               const data = snapshot.data();
               isRemoteUpdateRef.current = true;
-              if (Array.isArray(data.students) && data.students.length > 0) setStudents(data.students);
+              if (Array.isArray(data.students) && data.students.length > 0) {
+                setStudents(data.students);
+              }
               if (Array.isArray(data.feed)) setFeed(data.feed);
               if (Array.isArray(data.staffMembers) && data.staffMembers.length > 0) setStaffMembers(data.staffMembers);
               if (Array.isArray(data.activities)) setActivities(data.activities);
@@ -830,7 +832,13 @@ export default function App() {
   // =========================================================================
   // DERIVED FINANCIAL & SCHOOL METRICS
   // =========================================================================
-  const normalizePhone = (raw) => (raw || '').replace(/\D/g, '').slice(-9);
+  const normalizePhone = (raw) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (digits.startsWith('265') && digits.length >= 12) {
+      return digits.slice(3);
+    }
+    return digits.length > 9 ? digits.slice(-9) : digits;
+  };
 
   const familyChildren = loggedInGuardianPhone
     ? students.filter(
@@ -914,6 +922,13 @@ export default function App() {
   // =========================================================================
   // ROLE ACCESS & PIN VERIFICATION
   // =========================================================================
+  const DIRECTOR_LOGIN_PHONE = normalizePhone('0998417873');
+
+  const isDirectorPhoneLogin = (rawValue) => {
+    const cleaned = normalizePhone(rawValue);
+    return cleaned.length >= 7 && cleaned === DIRECTOR_LOGIN_PHONE;
+  };
+
   const handleSelectRole = (targetRole) => {
     if (targetRole === 'landing') {
       setRole('landing');
@@ -940,6 +955,14 @@ export default function App() {
   const handleVerifyRoleAuth = (e) => {
     e.preventDefault();
     if (authModalRole === 'parent') {
+      if (isDirectorPhoneLogin(authInput)) {
+        setLoggedInGuardianPhone(authInput.trim());
+        setAuthenticatedRoles((prev) => ({ ...prev, parent: true }));
+        setRole('parent');
+        setAuthModalRole(null);
+        triggerToast('Director login verified • Parent Portal unlocked');
+        return;
+      }
       const cleaned = normalizePhone(authInput);
       if (cleaned.length < 7) {
         setAuthError('Please enter a valid Malawian phone number (e.g. 0999 412 880).');
@@ -949,7 +972,9 @@ export default function App() {
         (s) => normalizePhone(s.guardianPhone) === cleaned
       );
       if (matched.length === 0) {
-        setAuthError('Phone number not found in enrolled directory. Contact Sekani Admissions.');
+        setAuthError(
+          `No match for ${authInput.trim()}. Check Director → Students or try 0999412880.`
+        );
         return;
       }
       setLoggedInGuardianPhone(authInput.trim());
@@ -959,22 +984,26 @@ export default function App() {
       setAuthModalRole(null);
       triggerToast(`Welcome, ${matched[0].guardianName}!`);
     } else if (authModalRole === 'teacher') {
-      if (authInput.trim() === '2025') {
+      if (authInput.trim() === '2025' || isDirectorPhoneLogin(authInput)) {
         setAuthenticatedRoles((prev) => ({ ...prev, teacher: true }));
         setRole('teacher');
         setAuthModalRole(null);
-        triggerToast('Staff PIN verified • Classroom Mode unlocked');
+        triggerToast(
+          isDirectorPhoneLogin(authInput)
+            ? 'Director login verified • Classroom Mode unlocked'
+            : 'Staff PIN verified • Classroom Mode unlocked'
+        );
       } else {
-        setAuthError('Invalid Staff PIN. Please check with Sekani Administration.');
+        setAuthError('Invalid Staff PIN or Director phone. Please check with Sekani Administration.');
       }
     } else if (authModalRole === 'admin') {
-      if (authInput.trim() === '8520') {
+      if (authInput.trim() === '8520' || isDirectorPhoneLogin(authInput)) {
         setAuthenticatedRoles((prev) => ({ ...prev, admin: true }));
         setRole('admin');
         setAuthModalRole(null);
-        triggerToast('Director PIN verified • Admin Portal unlocked');
+        triggerToast('Director login verified • Admin Portal unlocked');
       } else {
-        setAuthError('Invalid Director PIN. Access restricted to School Director.');
+        setAuthError('Invalid Director PIN or phone. Access restricted to School Director.');
       }
     } else if (authModalRole === 'finance') {
       if (authInput.trim() === '3690') {
@@ -4704,28 +4733,28 @@ export default function App() {
                     <label className="text-[10px] font-bold uppercase text-stone-500 block mb-1">
                       {authModalRole === 'parent'
                         ? 'Registered Guardian Phone Number'
-                        : 'Enter 4-Digit School PIN'}
+                        : 'Enter 4-Digit School PIN or Director Phone'}
                     </label>
                     <input
-                      type={authModalRole === 'parent' ? 'tel' : 'password'}
-                      maxLength={authModalRole === 'parent' ? 15 : 4}
+                      type={authModalRole === 'parent' ? 'tel' : 'text'}
+                      maxLength={authModalRole === 'parent' ? 15 : 16}
                       required
                       value={authInput}
                       onChange={(e) => setAuthInput(e.target.value)}
                       placeholder={
-                        authModalRole === 'parent' ? 'e.g. 0999 412 880' : '••••'
+                        authModalRole === 'parent' ? 'e.g. 0999 412 880' : 'PIN or 0998417873'
                       }
                       className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2.5 text-sm font-bold tracking-widest focus:outline-none focus:border-[#5C00DF]"
                     />
                     <p className="text-[10px] text-stone-500 mt-1">
                       {authModalRole === 'parent' &&
-                        'Enter the phone number registered with Sekani Kindergarten Admissions.'}
+                        'Enter the phone number registered with Sekani Kindergarten Admissions (or Director login).'}
                       {authModalRole === 'teacher' &&
-                        'Authorized Sekani educators only. Contact Administration if locked.'}
+                        'Authorized Sekani educators (PIN) or Director login.'}
                       {authModalRole === 'finance' &&
                         'Authorized Finance Officer & Bursar access only.'}
                       {authModalRole === 'admin' &&
-                        'Restricted to Sekani Kindergarten Director & Office.'}
+                        'Restricted to Sekani Kindergarten Director & Office (PIN or phone).'}
                     </p>
                   </div>
 
