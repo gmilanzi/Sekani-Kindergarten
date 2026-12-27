@@ -4733,28 +4733,28 @@ export default function App() {
                     <label className="text-[10px] font-bold uppercase text-stone-500 block mb-1">
                       {authModalRole === 'parent'
                         ? 'Registered Guardian Phone Number'
-                        : 'Enter 4-Digit School PIN or Director Phone'}
+                        : 'Enter 4-Digit School PIN'}
                     </label>
                     <input
-                      type={authModalRole === 'parent' ? 'tel' : 'text'}
-                      maxLength={authModalRole === 'parent' ? 15 : 16}
+                      type={authModalRole === 'parent' ? 'tel' : 'password'}
+                      maxLength={authModalRole === 'parent' ? 15 : 4}
                       required
                       value={authInput}
                       onChange={(e) => setAuthInput(e.target.value)}
                       placeholder={
-                        authModalRole === 'parent' ? 'e.g. 0999 412 880' : 'PIN or 0998417873'
+                        authModalRole === 'parent' ? 'e.g. 0999 412 880' : '••••'
                       }
                       className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2.5 text-sm font-bold tracking-widest focus:outline-none focus:border-[#5C00DF]"
                     />
                     <p className="text-[10px] text-stone-500 mt-1">
                       {authModalRole === 'parent' &&
-                        'Enter the phone number registered with Sekani Kindergarten Admissions (or Director login).'}
+                        'Enter the phone number registered with Sekani Kindergarten Admissions.'}
                       {authModalRole === 'teacher' &&
-                        'Authorized Sekani educators (PIN) or Director login.'}
+                        'Authorized Sekani educators only. Contact Administration if locked.'}
                       {authModalRole === 'finance' &&
                         'Authorized Finance Officer & Bursar access only.'}
                       {authModalRole === 'admin' &&
-                        'Restricted to Sekani Kindergarten Director & Office (PIN or phone).'}
+                        'Restricted to Sekani Kindergarten Director & Office.'}
                     </p>
                   </div>
 
