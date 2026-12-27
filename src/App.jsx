@@ -357,8 +357,8 @@ const INITIAL_FEES = [
     term: 'Term 2 • 2026',
     amountMWK: 285000,
     status: 'Paid',
-    method: 'Airtel Money (SEKANI01)',
-    ref: 'AM2601149921',
+    method: 'Bank Transfer',
+    ref: 'NB2601149921',
     date: '14 Jan 2026',
     proofUrl: '',
   },
@@ -370,7 +370,7 @@ const INITIAL_FEES = [
     term: 'Term 2 • 2026',
     amountMWK: 25000,
     status: 'Pending',
-    method: 'TNM Mpamba / Airtel Money',
+    method: 'Bank Transfer / Office Cash',
     ref: 'DUE-T2-02',
     date: 'Due 28 Feb 2026',
     proofUrl: '',
@@ -424,6 +424,51 @@ const INITIAL_EXPENSES = [
     loggedBy: 'Finance Officer',
     receiptUrl: '',
   },
+];
+
+const INITIAL_MARKETPLACE_ADS = [
+  {
+    id: 'ad1',
+    businessName: "Grace's Homemade Cakes",
+    ownerName: 'Grace Banda (Dandelions Parent)',
+    category: 'Food & Baking',
+    plan: 'Featured',
+    baseMWK: 30000,
+    extraItems: 0,
+    totalMWK: 30000,
+    phone: '0999412880',
+    description: 'Fresh custom birthday cakes, cupcakes & school party platters baked in Area 3.',
+    paymentMethod: 'Airtel Money',
+    paymentRef: 'AM260199442',
+    status: 'Active',
+    photoUrl: '',
+  },
+  {
+    id: 'ad2',
+    businessName: 'Chisomo Little Steps Tutoring',
+    ownerName: 'Chisomo Nyirenda (Daisies Parent)',
+    category: 'Tutoring & Care',
+    plan: 'Standard',
+    baseMWK: 15000,
+    extraItems: 0,
+    totalMWK: 15000,
+    phone: '0888310445',
+    description: 'Gentle weekend phonics & reading readiness sessions for ages 4–7 in Lilongwe.',
+    paymentMethod: 'TNM Mpamba',
+    paymentRef: 'MP8812045',
+    status: 'Active',
+    photoUrl: '',
+  },
+];
+
+const MARKETPLACE_CATEGORIES = [
+  'All',
+  'Food & Baking',
+  'Kids & Clothing',
+  'Tutoring & Care',
+  'Health & Beauty',
+  'Transport & Auto',
+  'Services',
 ];
 
 const PAYMENT_CHANNELS = [
@@ -573,6 +618,7 @@ export default function App() {
   const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
   const [fees, setFees] = useState(INITIAL_FEES);
   const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
+  const [marketplaceAds, setMarketplaceAds] = useState(INITIAL_MARKETPLACE_ADS);
   const [shopOrders, setShopOrders] = useState([]);
   const [messages, setMessages] = useState([
     {
@@ -626,6 +672,18 @@ export default function App() {
   const [absenceReason, setAbsenceReason] = useState('Sick / Clinic Visit');
   const [absenceNote, setAbsenceNote] = useState('');
   const [absenceNotices, setAbsenceNotices] = useState([]);
+  const [shopSubTab, setShopSubTab] = useState('uniforms'); // 'uniforms' | 'marketplace'
+  const [marketCategoryFilter, setMarketCategoryFilter] = useState('All');
+  const [showAdModal, setShowAdModal] = useState(false);
+  const [adBizName, setAdBizName] = useState('');
+  const [adCategory, setAdCategory] = useState('Food & Baking');
+  const [adPlan, setAdPlan] = useState('Standard'); // 'Standard' | 'Featured'
+  const [adExtraItems, setAdExtraItems] = useState(0);
+  const [adPhone, setAdPhone] = useState('');
+  const [adDesc, setAdDesc] = useState('');
+  const [adPayMethod, setAdPayMethod] = useState('Airtel Money');
+  const [adPayRef, setAdPayRef] = useState('');
+  const [adPhotoUrl, setAdPhotoUrl] = useState('');
   const [cart, setCart] = useState({});
   const [selectedSizes, setSelectedSizes] = useState({
     u1: '2-3Y',
@@ -700,6 +758,7 @@ export default function App() {
               if (Array.isArray(data.activities)) setActivities(data.activities);
               if (Array.isArray(data.fees) && data.fees.length > 0) setFees(data.fees);
               if (Array.isArray(data.expenses)) setExpenses(data.expenses);
+              if (Array.isArray(data.marketplaceAds)) setMarketplaceAds(data.marketplaceAds);
               if (Array.isArray(data.shopOrders)) setShopOrders(data.shopOrders);
               if (Array.isArray(data.messages)) setMessages(data.messages);
               if (Array.isArray(data.medAuthorizations)) setMedAuthorizations(data.medAuthorizations);
@@ -734,6 +793,7 @@ export default function App() {
         activities,
         fees,
         expenses,
+        marketplaceAds,
         shopOrders,
         messages,
         medAuthorizations,
@@ -750,6 +810,7 @@ export default function App() {
     activities,
     fees,
     expenses,
+    marketplaceAds,
     shopOrders,
     messages,
     medAuthorizations,
@@ -994,7 +1055,7 @@ export default function App() {
       term: 'Term 2 • 2026',
       amountMWK: finalAmount,
       status: 'Pending',
-      method: 'Airtel Money / TNM Mpamba / Bank',
+      method: 'Bank Transfer / Office Cash',
       ref: `INV-${Math.floor(10000 + Math.random() * 89999)}`,
       date: 'Issued Today',
       proofUrl: '',
@@ -1298,8 +1359,8 @@ export default function App() {
           term: 'Co-Curricular Trip',
           amountMWK: act.feeMWK,
           status: 'Paid',
-          method: 'Airtel Money (SEKANI01)',
-          ref: `AM${Math.floor(10000000 + Math.random() * 90000000)}`,
+          method: 'Bank Transfer',
+          ref: `EXC${Math.floor(10000000 + Math.random() * 90000000)}`,
           date: 'Today',
           proofUrl: '',
         },
@@ -1317,8 +1378,10 @@ export default function App() {
           ? {
               ...f,
               status: 'Pending Verification',
-              method: 'Airtel Money (SEKANI01)',
-              ref: `AM${Math.floor(10000000 + Math.random() * 90000000)}`,
+              method: 'Bank Transfer / Office Payment',
+              ref: f.ref.startsWith('DUE')
+                ? `PAY-${Math.floor(100000 + Math.random() * 899999)}`
+                : f.ref,
               date: 'Submitted Today',
             }
           : f
@@ -1377,6 +1440,80 @@ export default function App() {
     setShopOrders((prev) => [order, ...prev]);
     setCart({});
     triggerToast('Uniform order placed! Synced to Finance & Office.');
+  };
+
+  // =========================================================================
+  // PARENT MARKETPLACE HANDLERS (Airtel Money & TNM Mpamba for Ads Only)
+  // =========================================================================
+  const handleAdPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const compressed = await compressImageFile(file, 480, 0.7);
+    setAdPhotoUrl(compressed);
+    triggerToast('Business photo compressed & attached!');
+  };
+
+  const handleSubmitMarketplaceAd = (e) => {
+    e.preventDefault();
+    if (!adBizName.trim() || !adPhone.trim() || !adDesc.trim()) return;
+    const baseMWK = adPlan === 'Featured' ? 30000 : 15000;
+    const extraCount = Math.max(0, parseInt(adExtraItems, 10) || 0);
+    const totalMWK = baseMWK + extraCount * 5000;
+    const newAd = {
+      id: `ad-${Date.now()}`,
+      businessName: adBizName.trim(),
+      ownerName: `${activeGuardianName} (${activeHouse.name} Parent)`,
+      category: adCategory,
+      plan: adPlan,
+      baseMWK,
+      extraItems: extraCount,
+      totalMWK,
+      phone: adPhone.trim(),
+      description: adDesc.trim(),
+      paymentMethod: adPayMethod,
+      paymentRef: adPayRef.trim() || `AD-${Math.floor(10000 + Math.random() * 89999)}`,
+      status: 'Pending Approval',
+      photoUrl: adPhotoUrl,
+    };
+    setMarketplaceAds((prev) => [newAd, ...prev]);
+
+    setFees((prev) => [
+      {
+        id: `inv-ad-${Date.now()}`,
+        studentId: activeChild.id,
+        title: `Marketplace Ad: ${newAd.businessName} (${newAd.plan}${extraCount > 0 ? ` +${extraCount} items` : ''})`,
+        category: 'Marketplace Ad',
+        term: 'Monthly Subscription',
+        amountMWK: totalMWK,
+        status: adPayRef.trim() ? 'Pending Verification' : 'Pending',
+        method: `${adPayMethod} (Ads Only)`,
+        ref: newAd.paymentRef,
+        date: 'Submitted Today',
+        proofUrl: '',
+      },
+      ...prev,
+    ]);
+
+    setAdBizName('');
+    setAdPhone('');
+    setAdDesc('');
+    setAdExtraItems(0);
+    setAdPayRef('');
+    setAdPhotoUrl('');
+    setShowAdModal(false);
+    triggerToast('Ad submitted! Sent to Director for approval & Finance for verification.');
+  };
+
+  const handleUpdateAdStatus = (adId, nextStatus) => {
+    setMarketplaceAds((prev) =>
+      prev.map((ad) => (ad.id === adId ? { ...ad, status: nextStatus } : ad))
+    );
+    triggerToast(`Marketplace ad marked ${nextStatus}!`);
+  };
+
+  const handleDeleteMarketplaceAd = (adId) => {
+    setMarketplaceAds((prev) => prev.filter((ad) => ad.id !== adId));
+    triggerToast('Marketplace listing deleted.');
   };
 
   // =========================================================================
@@ -1523,7 +1660,6 @@ export default function App() {
   // =========================================================================
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F4EEFF] via-[#FAF8FF] to-[#EEF2FF] flex flex-col items-center justify-center p-2 sm:p-4 font-sans text-stone-900">
-      {/* Top Role Switcher & Live Cloud Status Bar */}
       <div className="w-full max-w-[430px] mb-2.5 flex items-center justify-between gap-1 bg-white/90 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-purple-200 shadow-xs">
         <div className="flex items-center gap-0.5 overflow-x-auto">
           {[
@@ -1561,9 +1697,7 @@ export default function App() {
         </button>
       </div>
 
-      {/* Main Mobile App Container */}
       <div className="w-full max-w-[430px] h-[790px] max-h-[90vh] bg-[#FAF8FF] rounded-[2.25rem] shadow-2xl border-[6px] border-stone-900 overflow-hidden flex flex-col relative">
-        {/* Global Toast Notification */}
         {toastMsg && (
           <div className="absolute top-3 left-3 right-3 z-50 bg-stone-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-lg flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1571,7 +1705,6 @@ export default function App() {
           </div>
         )}
 
-        {/* Urgent School-Wide Broadcast Banner */}
         {urgentBroadcast && (
           <div className="bg-[#C40911] text-white px-3.5 py-2 text-xs flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">
@@ -1593,9 +1726,6 @@ export default function App() {
         )}
 
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* =========================================================
-              1. LANDING PAGE
-             ========================================================= */}
           {role === 'landing' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               <div className="bg-white rounded-3xl p-4 border border-[#EDE9FE] shadow-xs text-center space-y-2">
@@ -1731,9 +1861,6 @@ export default function App() {
             </div>
           )}
 
-          {/* =========================================================
-              2. PARENT & GUARDIAN PORTAL
-             ========================================================= */}
           {role === 'parent' && (
             <div className="flex-1 flex flex-col overflow-hidden">
               <div className="bg-[#5C00DF] text-white px-4 pt-3.5 pb-3 shrink-0">
@@ -2051,13 +2178,13 @@ export default function App() {
                   <div className="space-y-3">
                     <div className="bg-gradient-to-r from-[#5C00DF] to-[#1524E1] text-white rounded-2xl p-4 space-y-1">
                       <p className="text-[10px] uppercase tracking-wider text-purple-200 font-bold">
-                        Mobile Money & Bank Channels
+                        School Fee Payments
                       </p>
                       <p className="text-xs font-extrabold">
-                        Airtel Money Code: SEKANI01 • TNM Mpamba Till: 440912
+                        Bank Transfer or Cash at Area 3/028 Office
                       </p>
                       <p className="text-[11px] text-purple-100">
-                        Reference: {activeChild.name} ({activeHouse.name})
+                        Reference: {activeChild.name} ({activeHouse.name}) • Upload proof below
                       </p>
                     </div>
 
@@ -2127,105 +2254,244 @@ export default function App() {
 
                 {parentTab === 'shop' && (
                   <div className="space-y-3">
-                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] flex items-center justify-between">
-                      <div>
-                        <h2 className="text-sm font-extrabold text-stone-900">
-                          Sekani Uniform Shop
-                        </h2>
-                        <p className="text-[11px] text-stone-500">
-                          Order corporate polos, PE kits & sun hats
-                        </p>
-                      </div>
-                      {cartEntries.length > 0 && (
-                        <button
-                          onClick={handlePlaceShopOrder}
-                          className="bg-[#C40911] text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-xs"
-                        >
-                          Order ({cartTotal.toLocaleString()} MWK)
-                        </button>
-                      )}
+                    <div className="grid grid-cols-2 gap-1 bg-purple-100/80 p-1 rounded-2xl">
+                      <button
+                        onClick={() => setShopSubTab('uniforms')}
+                        className={`py-2 rounded-xl text-xs font-extrabold transition ${
+                          shopSubTab === 'uniforms'
+                            ? 'bg-white text-[#5C00DF] shadow-2xs'
+                            : 'text-stone-600'
+                        }`}
+                      >
+                        School Uniforms
+                      </button>
+                      <button
+                        onClick={() => setShopSubTab('marketplace')}
+                        className={`py-2 rounded-xl text-xs font-extrabold transition ${
+                          shopSubTab === 'marketplace'
+                            ? 'bg-white text-[#5C00DF] shadow-2xs'
+                            : 'text-stone-600'
+                        }`}
+                      >
+                        Parent Marketplace
+                      </button>
                     </div>
 
-                    {cartEntries.length > 0 && (
-                      <div className="bg-purple-50 rounded-2xl p-3 border border-purple-200 space-y-1.5">
-                        <p className="text-[11px] font-extrabold text-[#5C00DF]">
-                          Uniform Bag ({cartEntries.reduce((n, e) => n + e.qty, 0)} items)
-                        </p>
-                        {cartEntries.map((entry) => (
-                          <div
-                            key={entry.key}
-                            className="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-xl border border-purple-100"
-                          >
-                            <span className="font-semibold text-stone-800 truncate pr-2">
-                              {entry.item.name} ({entry.size})
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                onClick={() => handleUpdateCartQty(entry.key, -1)}
-                                className="w-5 h-5 rounded-md bg-stone-100 font-bold text-stone-700"
-                              >
-                                -
-                              </button>
-                              <span className="font-extrabold text-stone-900 w-4 text-center">
-                                {entry.qty}
-                              </span>
-                              <button
-                                onClick={() => handleUpdateCartQty(entry.key, 1)}
-                                className="w-5 h-5 rounded-md bg-purple-100 font-bold text-[#5C00DF]"
-                              >
-                                +
-                              </button>
-                            </div>
+                    {shopSubTab === 'uniforms' ? (
+                      <>
+                        <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] flex items-center justify-between">
+                          <div>
+                            <h2 className="text-sm font-extrabold text-stone-900">
+                              Sekani Uniform Shop
+                            </h2>
+                            <p className="text-[11px] text-stone-500">
+                              Order corporate polos, PE kits & sun hats
+                            </p>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                          {cartEntries.length > 0 && (
+                            <button
+                              onClick={handlePlaceShopOrder}
+                              className="bg-[#C40911] text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-xs"
+                            >
+                              Order ({cartTotal.toLocaleString()} MWK)
+                            </button>
+                          )}
+                        </div>
 
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {UNIFORM_ITEMS.map((item) => (
-                        <div
-                          key={item.id}
-                          className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs"
-                        >
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h3 className="text-xs font-extrabold text-stone-900">
-                                {item.name}
-                              </h3>
-                              <p className="text-[11px] text-stone-500">{item.desc}</p>
-                            </div>
-                            <span className="text-xs font-black text-[#5C00DF]">
-                              MWK {item.priceMWK.toLocaleString()}
-                            </span>
+                        {cartEntries.length > 0 && (
+                          <div className="bg-purple-50 rounded-2xl p-3 border border-purple-200 space-y-1.5">
+                            <p className="text-[11px] font-extrabold text-[#5C00DF]">
+                              Uniform Bag ({cartEntries.reduce((n, e) => n + e.qty, 0)} items)
+                            </p>
+                            {cartEntries.map((entry) => (
+                              <div
+                                key={entry.key}
+                                className="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-xl border border-purple-100"
+                              >
+                                <span className="font-semibold text-stone-800 truncate pr-2">
+                                  {entry.item.name} ({entry.size})
+                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    onClick={() => handleUpdateCartQty(entry.key, -1)}
+                                    className="w-5 h-5 rounded-md bg-stone-100 font-bold text-stone-700"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="font-extrabold text-stone-900 w-4 text-center">
+                                    {entry.qty}
+                                  </span>
+                                  <button
+                                    onClick={() => handleUpdateCartQty(entry.key, 1)}
+                                    className="w-5 h-5 rounded-md bg-purple-100 font-bold text-[#5C00DF]"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                          <div className="flex items-center justify-between pt-1">
-                            <div className="flex items-center gap-1">
-                              {item.sizes.map((sz) => (
+                        )}
+
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {UNIFORM_ITEMS.map((item) => (
+                            <div
+                              key={item.id}
+                              className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs"
+                            >
+                              <div className="flex items-start justify-between">
+                                <div>
+                                  <h3 className="text-xs font-extrabold text-stone-900">
+                                    {item.name}
+                                  </h3>
+                                  <p className="text-[11px] text-stone-500">{item.desc}</p>
+                                </div>
+                                <span className="text-xs font-black text-[#5C00DF]">
+                                  MWK {item.priceMWK.toLocaleString()}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between pt-1">
+                                <div className="flex items-center gap-1">
+                                  {item.sizes.map((sz) => (
+                                    <button
+                                      key={sz}
+                                      onClick={() =>
+                                        setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))
+                                      }
+                                      className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                                        (selectedSizes[item.id] || item.sizes[0]) === sz
+                                          ? 'bg-purple-100 border-[#5C00DF] text-[#5C00DF]'
+                                          : 'border-stone-200 text-stone-600'
+                                      }`}
+                                    >
+                                      {sz}
+                                    </button>
+                                  ))}
+                                </div>
                                 <button
-                                  key={sz}
-                                  onClick={() =>
-                                    setSelectedSizes((prev) => ({ ...prev, [item.id]: sz }))
-                                  }
-                                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
-                                    (selectedSizes[item.id] || item.sizes[0]) === sz
-                                      ? 'bg-purple-100 border-[#5C00DF] text-[#5C00DF]'
-                                      : 'border-stone-200 text-stone-600'
+                                  onClick={() => handleAddToCart(item)}
+                                  className="bg-[#5C00DF] text-white px-3 py-1.5 rounded-xl text-[11px] font-bold"
+                                >
+                                  + Add
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="bg-gradient-to-r from-[#5C00DF] to-[#1524E1] text-white rounded-2xl p-3.5 flex items-center justify-between gap-2 shadow-xs">
+                          <div>
+                            <h2 className="text-sm font-extrabold">Sekani Business Hub</h2>
+                            <p className="text-[10px] text-purple-200">
+                              Support trusted businesses owned by Sekani families
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setAdPhone(activeChild.guardianPhone || '');
+                              setShowAdModal(true);
+                            }}
+                            className="bg-white text-[#5C00DF] px-2.5 py-2 rounded-xl text-[10px] font-extrabold shrink-0 shadow-xs"
+                          >
+                            + Advertise
+                          </button>
+                        </div>
+
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                          {MARKETPLACE_CATEGORIES.map((cat) => (
+                            <button
+                              key={cat}
+                              onClick={() => setMarketCategoryFilter(cat)}
+                              className={`px-2.5 py-1 rounded-xl text-[10px] font-bold shrink-0 border transition ${
+                                marketCategoryFilter === cat
+                                  ? 'bg-[#5C00DF] text-white border-[#5C00DF]'
+                                  : 'bg-white text-stone-600 border-purple-200'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {marketplaceAds
+                            .filter(
+                              (ad) =>
+                                ad.status === 'Active' &&
+                                (marketCategoryFilter === 'All' || ad.category === marketCategoryFilter)
+                            )
+                            .sort((a, b) => (a.plan === 'Featured' ? -1 : b.plan === 'Featured' ? 1 : 0))
+                            .map((ad) => {
+                              const waDigits = (ad.phone || '').replace(/\D/g, '').slice(-9);
+                              const maxItems = (ad.plan === 'Featured' ? 8 : 3) + (ad.extraItems || 0);
+                              return (
+                                <div
+                                  key={ad.id}
+                                  className={`bg-white rounded-2xl p-3.5 border space-y-2 shadow-2xs ${
+                                    ad.plan === 'Featured'
+                                      ? 'border-[#5C00DF] ring-1 ring-purple-200'
+                                      : 'border-[#EDE9FE]'
                                   }`}
                                 >
-                                  {sz}
-                                </button>
-                              ))}
-                            </div>
-                            <button
-                              onClick={() => handleAddToCart(item)}
-                              className="bg-[#5C00DF] text-white px-3 py-1.5 rounded-xl text-[11px] font-bold"
-                            >
-                              + Add
-                            </button>
-                          </div>
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        {ad.plan === 'Featured' && (
+                                          <span className="bg-amber-100 text-amber-900 text-[9px] font-extrabold px-2 py-0.5 rounded-full">
+                                            ★ Featured Partner
+                                          </span>
+                                        )}
+                                        <span className="bg-purple-50 text-[#5C00DF] text-[9px] font-bold px-2 py-0.5 rounded-full">
+                                          {ad.category}
+                                        </span>
+                                      </div>
+                                      <h3 className="text-xs font-extrabold text-stone-900 mt-1">
+                                        {ad.businessName}
+                                      </h3>
+                                      <p className="text-[10px] text-stone-500">
+                                        {ad.ownerName} • Up to {maxItems} items
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {ad.photoUrl && (
+                                    <img
+                                      src={ad.photoUrl}
+                                      alt={ad.businessName}
+                                      className="w-full h-32 object-cover rounded-xl border border-purple-100"
+                                    />
+                                  )}
+
+                                  <p className="text-[11px] text-stone-600 leading-relaxed">
+                                    {ad.description}
+                                  </p>
+
+                                  <div className="grid grid-cols-2 gap-2 pt-1">
+                                    <a
+                                      href={`https://wa.me/265${waDigits}?text=${encodeURIComponent(
+                                        `Hello ${ad.businessName}! I saw your business on the Sekani Kindergarten Parent Marketplace.`
+                                      )}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-[11px] font-bold text-center"
+                                    >
+                                      WhatsApp
+                                    </a>
+                                    <a
+                                      href={`tel:${ad.phone}`}
+                                      className="bg-purple-50 hover:bg-purple-100 text-[#5C00DF] border border-purple-200 py-2 rounded-xl text-[11px] font-bold text-center"
+                                    >
+                                      Call {ad.phone}
+                                    </a>
+                                  </div>
+                                </div>
+                              );
+                            })}
                         </div>
-                      ))}
-                    </div>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -2389,9 +2655,6 @@ export default function App() {
             </div>
           )}
 
-          {/* =========================================================
-              3. TEACHER CLASSROOM MODE
-             ========================================================= */}
           {role === 'teacher' && (
             <div className="flex-1 flex flex-col overflow-hidden">
               <div className="bg-[#1524E1] text-white px-4 py-3 shrink-0 space-y-2">
@@ -2706,9 +2969,6 @@ export default function App() {
             </div>
           )}
 
-          {/* =========================================================
-              4. FINANCE & BURSAR PORTAL
-             ========================================================= */}
           {role === 'finance' && (
             <div className="flex-1 flex flex-col overflow-hidden">
               <div className="bg-emerald-800 text-white px-4 py-3 shrink-0 space-y-2">
@@ -2761,7 +3021,6 @@ export default function App() {
               </div>
 
               <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-                {/* 1. INCOME & RECEIVABLES */}
                 {financeSubTab === 'income' && (
                   <>
                     <form
@@ -2803,6 +3062,7 @@ export default function App() {
                           <option>Excursion / Levy</option>
                           <option>Admissions</option>
                           <option>Late Pickup</option>
+                          <option>Marketplace Ad</option>
                         </select>
                         <input
                           type="number"
@@ -2888,7 +3148,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 2. EXPENSES & PETTY CASH */}
                 {financeSubTab === 'expenses' && (
                   <>
                     <form
@@ -3034,7 +3293,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 3. PAYMENT RECONCILIATION */}
                 {financeSubTab === 'reconcile' && (
                   <>
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
@@ -3134,7 +3392,7 @@ export default function App() {
                           const st = students.find((s) => s.id === f.studentId);
                           const waPhone = (st?.guardianPhone || '').replace(/\D/g, '');
                           const waText = encodeURIComponent(
-                            `Hello from Sekani Kindergarten! Friendly reminder that ${f.title} (MWK ${Number(f.amountMWK || 0).toLocaleString()}) is pending. Pay via Airtel Money SEKANI01 or TNM Mpamba 440912. Thank you!`
+                            `Hello from Sekani Kindergarten! Friendly reminder that ${f.title} (MWK ${Number(f.amountMWK || 0).toLocaleString()}) is pending. Thank you!`
                           );
                           return (
                             <div
@@ -3162,7 +3420,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* 4. FINANCIAL REPORTS */}
                 {financeSubTab === 'reports' && (
                   <div className="space-y-3">
                     <div className="bg-gradient-to-br from-emerald-800 to-teal-700 text-white rounded-2xl p-4 space-y-2 shadow-sm">
@@ -3225,9 +3482,6 @@ export default function App() {
             </div>
           )}
 
-          {/* =========================================================
-              5. DIRECTOR OVERVIEW
-             ========================================================= */}
           {role === 'admin' && (
             <div className="flex-1 flex flex-col overflow-hidden">
               <div className="bg-stone-900 text-white px-4 py-3 shrink-0 space-y-2">
@@ -3307,7 +3561,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Director Expense Approval Queue */}
                     {pendingApprovalExpenses.length > 0 && (
                       <div className="bg-amber-50 rounded-2xl p-3.5 border border-amber-300 space-y-2 shadow-2xs">
                         <h3 className="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
@@ -3335,6 +3588,66 @@ export default function App() {
                         ))}
                       </div>
                     )}
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-[#5C00DF] flex items-center gap-1.5">
+                        <ShoppingBag className="w-4 h-4" />
+                        <span>Parent Marketplace Ads ({marketplaceAds.length})</span>
+                      </h3>
+                      {marketplaceAds.map((ad) => (
+                        <div
+                          key={ad.id}
+                          className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-stone-900 truncate">
+                                {ad.businessName} ({ad.plan})
+                              </p>
+                              <p className="text-[10px] text-stone-500 truncate">
+                                {ad.ownerName} • MWK {Number(ad.totalMWK || 0).toLocaleString()}/mo
+                              </p>
+                            </div>
+                            <span
+                              className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                ad.status === 'Active'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : ad.status === 'Paused'
+                                  ? 'bg-stone-200 text-stone-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {ad.status}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-end gap-1.5">
+                            {ad.status !== 'Active' && (
+                              <button
+                                onClick={() => handleUpdateAdStatus(ad.id, 'Active')}
+                                className="bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold"
+                              >
+                                Approve
+                              </button>
+                            )}
+                            {ad.status === 'Active' && (
+                              <button
+                                onClick={() => handleUpdateAdStatus(ad.id, 'Paused')}
+                                className="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg text-[10px] font-bold"
+                              >
+                                Pause
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDeleteMarketplaceAd(ad.id)}
+                              className="p-1 rounded-lg bg-red-50 text-[#C40911]"
+                              title="Delete listing"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
 
                     <form
                       onSubmit={handleSendUrgentBroadcast}
@@ -3681,9 +3994,6 @@ export default function App() {
             </div>
           )}
 
-          {/* =========================================================
-              MODALS & DRAWERS
-             ========================================================= */}
           {previewImageUrl && (
             <div className="absolute inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl p-3 w-full space-y-2 shadow-2xl">
@@ -4196,7 +4506,168 @@ export default function App() {
             </div>
           )}
 
-          {/* Role Login & 4-Digit PIN Modal */}
+          {showAdModal && (
+            <div className="absolute inset-0 bg-black/55 backdrop-blur-xs z-40 flex items-end p-3">
+              <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-2.5 max-h-[90%] flex flex-col">
+                <div className="flex items-center justify-between border-b border-purple-100 pb-2">
+                  <div>
+                    <h3 className="font-extrabold text-stone-900 text-sm">
+                      Advertise Your Business
+                    </h3>
+                    <p className="text-[10px] text-stone-500">
+                      Pay ad subscription via Airtel Money or TNM Mpamba
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowAdModal(false)}
+                    className="p-1.5 rounded-full bg-stone-100 text-stone-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={handleSubmitMarketplaceAd}
+                  className="space-y-2 overflow-y-auto text-xs pr-0.5"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={adBizName}
+                    onChange={(e) => setAdBizName(e.target.value)}
+                    placeholder="Business Name"
+                    className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <select
+                      value={adCategory}
+                      onChange={(e) => setAdCategory(e.target.value)}
+                      className="bg-[#FAF8FF] border border-purple-200 rounded-xl px-2 py-2 font-semibold text-[11px]"
+                    >
+                      {MARKETPLACE_CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      required
+                      value={adPhone}
+                      onChange={(e) => setAdPhone(e.target.value)}
+                      placeholder="WhatsApp / Phone"
+                      className="bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                  <textarea
+                    required
+                    rows={2}
+                    value={adDesc}
+                    onChange={(e) => setAdDesc(e.target.value)}
+                    placeholder="Short description of your products or services..."
+                    className="w-full bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2"
+                  />
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAdPlan('Standard')}
+                      className={`p-2 rounded-xl border text-left ${
+                        adPlan === 'Standard'
+                          ? 'bg-purple-50 border-[#5C00DF] text-[#5C00DF]'
+                          : 'border-stone-200 text-stone-700'
+                      }`}
+                    >
+                      <p className="font-extrabold text-[11px]">Standard</p>
+                      <p className="text-[10px]">MWK 15,000/mo • 3 items</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdPlan('Featured')}
+                      className={`p-2 rounded-xl border text-left ${
+                        adPlan === 'Featured'
+                          ? 'bg-purple-50 border-[#5C00DF] text-[#5C00DF]'
+                          : 'border-stone-200 text-stone-700'
+                      }`}
+                    >
+                      <p className="font-extrabold text-[11px]">Featured Partner</p>
+                      <p className="text-[10px]">MWK 30,000/mo • 8 items</p>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between bg-[#FAF8FF] border border-purple-200 rounded-xl px-3 py-2">
+                    <span className="text-[11px] font-bold text-stone-700">
+                      Extra Products (+MWK 5,000/mo each)
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="20"
+                      value={adExtraItems}
+                      onChange={(e) => setAdExtraItems(e.target.value)}
+                      className="w-14 bg-white border border-purple-200 rounded-lg px-2 py-1 text-center font-bold"
+                    />
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 space-y-1.5">
+                    <p className="text-[10px] font-extrabold text-emerald-900 uppercase">
+                      Ad Payment Only • Airtel Money / TNM Mpamba
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {['Airtel Money', 'TNM Mpamba'].map((ch) => (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => setAdPayMethod(ch)}
+                          className={`py-1.5 rounded-lg text-[10px] font-bold border ${
+                            adPayMethod === ch
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-white text-stone-700 border-emerald-200'
+                          }`}
+                        >
+                          {ch}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={adPayRef}
+                      onChange={(e) => setAdPayRef(e.target.value)}
+                      placeholder="Transaction Ref / SMS ID (optional)"
+                      className="w-full bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 text-[11px]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-[#5C00DF] px-3 py-1.5 rounded-xl text-[10px] font-bold cursor-pointer">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{adPhotoUrl ? 'Change Photo' : 'Add Business Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAdPhotoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-xs font-black text-[#5C00DF]">
+                      Total: MWK{' '}
+                      {(
+                        (adPlan === 'Featured' ? 30000 : 15000) +
+                        Math.max(0, parseInt(adExtraItems, 10) || 0) * 5000
+                      ).toLocaleString()}
+                      /mo
+                    </span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-[#5C00DF] hover:bg-[#4A00B5] text-white py-2.5 rounded-xl font-bold shadow-xs"
+                  >
+                    Submit Ad for Director Approval
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
           {authModalRole && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-4">
               <div className="bg-white w-full rounded-3xl p-5 shadow-2xl space-y-3.5 border border-purple-200">
