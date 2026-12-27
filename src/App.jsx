@@ -40,6 +40,11 @@ import {
   Award,
   Megaphone,
   UserPlus,
+  Wallet,
+  TrendingUp,
+  Receipt,
+  CheckSquare,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { initializeApp } from 'firebase/app';
 import {
@@ -346,24 +351,95 @@ const UNIFORM_ITEMS = [
 const INITIAL_FEES = [
   {
     id: 'inv1',
+    studentId: 's1',
     title: 'Term 2 Tuition & Learning Materials',
+    category: 'Tuition',
     term: 'Term 2 • 2026',
     amountMWK: 285000,
     status: 'Paid',
     method: 'Airtel Money (SEKANI01)',
     ref: 'AM2601149921',
     date: '14 Jan 2026',
+    proofUrl: '',
   },
   {
     id: 'inv2',
+    studentId: 's2',
     title: 'Co-Curricular & Zoology Corner Levy',
+    category: 'Excursion / Levy',
     term: 'Term 2 • 2026',
     amountMWK: 25000,
     status: 'Pending',
     method: 'TNM Mpamba / Airtel Money',
     ref: 'DUE-T2-02',
     date: 'Due 28 Feb 2026',
+    proofUrl: '',
   },
+  {
+    id: 'inv3',
+    studentId: 's3',
+    title: 'School Bus Transport (Term 2)',
+    category: 'Transport',
+    term: 'Term 2 • 2026',
+    amountMWK: 95000,
+    status: 'Pending Verification',
+    method: 'Bank Transfer',
+    ref: 'NB-8839201',
+    date: '22 Jan 2026',
+    proofUrl: '',
+  },
+];
+
+const INITIAL_EXPENSES = [
+  {
+    id: 'exp1',
+    title: 'ESCOM Electricity Prepaid Units',
+    category: 'Utilities',
+    amountMWK: 65000,
+    date: '18 Jan 2026',
+    method: 'Airtel Money',
+    status: 'Approved & Paid',
+    loggedBy: 'Finance Officer',
+    receiptUrl: '',
+  },
+  {
+    id: 'exp2',
+    title: 'Montessori Wooden Beads & Art Supplies',
+    category: 'Classroom Supplies',
+    amountMWK: 145000,
+    date: '20 Jan 2026',
+    method: 'Bank Transfer',
+    status: 'Pending Director Approval',
+    loggedBy: 'Finance Officer',
+    receiptUrl: '',
+  },
+  {
+    id: 'exp3',
+    title: 'Zoology Corner Rabbit & Tortoise Feed',
+    category: 'Zoology & Garden',
+    amountMWK: 22000,
+    date: '21 Jan 2026',
+    method: 'Petty Cash',
+    status: 'Approved & Paid',
+    loggedBy: 'Finance Officer',
+    receiptUrl: '',
+  },
+];
+
+const PAYMENT_CHANNELS = [
+  'Airtel Money (SEKANI01)',
+  'TNM Mpamba (440912)',
+  'Bank Transfer',
+  'Cash at Office',
+];
+
+const EXPENSE_CATEGORIES = [
+  'Utilities',
+  'Classroom Supplies',
+  'Zoology & Garden',
+  'Fuel & Bus Maintenance',
+  'Petty Cash',
+  'Repairs & Maintenance',
 ];
 
 // =========================================================================
@@ -374,7 +450,6 @@ function SekaniLogo({ compact = false }) {
     return (
       <div className="w-10 h-10 rounded-2xl bg-white border border-purple-200 shadow-xs flex items-center justify-center shrink-0 p-1">
         <svg viewBox="0 0 120 120" className="w-full h-full">
-          {/* Canopy Leaves */}
           <ellipse cx="60" cy="16" rx="5" ry="9" fill="#16A34A" />
           <ellipse cx="48" cy="12" rx="5" ry="9" transform="rotate(-25 48 12)" fill="#C40911" />
           <ellipse cx="72" cy="12" rx="5" ry="9" transform="rotate(25 72 12)" fill="#1524E1" />
@@ -386,16 +461,10 @@ function SekaniLogo({ compact = false }) {
           <ellipse cx="72" cy="34" rx="5" ry="9" transform="rotate(15 72 34)" fill="#C40911" />
           <ellipse cx="36" cy="44" rx="5" ry="9" transform="rotate(-35 36 44)" fill="#F97316" />
           <ellipse cx="84" cy="44" rx="5" ry="9" transform="rotate(35 84 44)" fill="#1524E1" />
-          {/* Purple Trunk & Branches */}
-          <path
-            d="M50 86 Q54 64 32 46 Q46 54 55 62 L58 36 L62 62 Q72 54 88 46 Q66 64 70 86 Z"
-            fill="#5C00DF"
-          />
-          {/* Arched Window */}
+          <path d="M50 86 Q54 64 32 46 Q46 54 55 62 L58 36 L62 62 Q72 54 88 46 Q66 64 70 86 Z" fill="#5C00DF" />
           <path d="M56 64 A4 4 0 0 1 64 64 L64 73 L56 73 Z" fill="#FFFFFF" />
           <line x1="60" y1="60" x2="60" y2="73" stroke="#5C00DF" strokeWidth="1.2" />
           <line x1="56" y1="67" x2="64" y2="67" stroke="#5C00DF" strokeWidth="1.2" />
-          {/* Green Bushes & Open Book */}
           <path d="M26 88 Q36 80 48 88 Z" fill="#84CC16" />
           <path d="M72 88 Q84 80 94 88 Z" fill="#84CC16" />
           <path d="M24 92 Q42 86 60 96 Q78 86 96 92 L96 100 Q78 94 60 102 Q42 94 24 100 Z" fill="#5C00DF" />
@@ -407,20 +476,15 @@ function SekaniLogo({ compact = false }) {
   return (
     <div className="flex flex-col items-center select-none">
       <svg viewBox="0 0 240 195" className="w-44 h-36">
-        {/* Top Canopy Leaves */}
         <ellipse cx="120" cy="28" rx="6" ry="12" fill="#16A34A" />
         <ellipse cx="105" cy="22" rx="6" ry="12" transform="rotate(-22 105 22)" fill="#C40911" />
         <ellipse cx="135" cy="22" rx="6" ry="12" transform="rotate(22 135 22)" fill="#1524E1" />
         <ellipse cx="106" cy="40" rx="6" ry="11" transform="rotate(-35 106 40)" fill="#F97316" />
         <ellipse cx="134" cy="40" rx="6" ry="11" transform="rotate(35 134 40)" fill="#F97316" />
-
-        {/* Upper Left & Right Leaves */}
         <ellipse cx="86" cy="34" rx="6" ry="12" transform="rotate(-32 86 34)" fill="#F97316" />
         <ellipse cx="154" cy="34" rx="6" ry="12" transform="rotate(32 154 34)" fill="#F97316" />
         <ellipse cx="70" cy="42" rx="6" ry="12" transform="rotate(-48 70 42)" fill="#C40911" />
         <ellipse cx="170" cy="42" rx="6" ry="12" transform="rotate(48 170 42)" fill="#C40911" />
-
-        {/* Mid Outer Leaves */}
         <ellipse cx="56" cy="58" rx="6" ry="12" transform="rotate(-62 56 58)" fill="#16A34A" />
         <ellipse cx="184" cy="58" rx="6" ry="12" transform="rotate(62 184 58)" fill="#16A34A" />
         <ellipse cx="44" cy="74" rx="6" ry="12" transform="rotate(-78 44 74)" fill="#F97316" />
@@ -429,8 +493,6 @@ function SekaniLogo({ compact = false }) {
         <ellipse cx="188" cy="90" rx="6" ry="11" transform="rotate(100 188 90)" fill="#1524E1" />
         <ellipse cx="48" cy="106" rx="6" ry="11" transform="rotate(-125 48 106)" fill="#C40911" />
         <ellipse cx="192" cy="106" rx="6" ry="11" transform="rotate(125 192 106)" fill="#C40911" />
-
-        {/* Inner Canopy Leaves */}
         <ellipse cx="76" cy="64" rx="6" ry="11" transform="rotate(-20 76 64)" fill="#1524E1" />
         <ellipse cx="164" cy="64" rx="6" ry="11" transform="rotate(20 164 64)" fill="#1524E1" />
         <ellipse cx="94" cy="58" rx="6" ry="11" transform="rotate(-12 94 58)" fill="#1524E1" />
@@ -443,32 +505,19 @@ function SekaniLogo({ compact = false }) {
         <ellipse cx="156" cy="112" rx="6" ry="11" transform="rotate(135 156 112)" fill="#F97316" />
         <ellipse cx="94" cy="126" rx="6" ry="11" transform="rotate(15 94 126)" fill="#1524E1" />
         <ellipse cx="146" cy="126" rx="6" ry="11" transform="rotate(-15 146 126)" fill="#1524E1" />
-
-        {/* Purple Tree Trunk & Branches */}
-        <path
-          d="M100 156 Q108 124 88 98 Q74 82 58 76 Q78 78 96 92 Q90 74 86 60 Q98 76 108 94 L118 52 L123 94 Q134 76 148 60 Q144 74 136 92 Q156 78 182 76 Q164 82 152 98 Q132 124 140 156 Z"
-          fill="#5C00DF"
-        />
-
-        {/* Arched 4-Pane Window in Trunk */}
+        <path d="M100 156 Q108 124 88 98 Q74 82 58 76 Q78 78 96 92 Q90 74 86 60 Q98 76 108 94 L118 52 L123 94 Q134 76 148 60 Q144 74 136 92 Q156 78 182 76 Q164 82 152 98 Q132 124 140 156 Z" fill="#5C00DF" />
         <path d="M113 122 A7 7 0 0 1 127 122 L127 137 L113 137 Z" fill="#FFFFFF" />
         <line x1="120" y1="115" x2="120" y2="137" stroke="#5C00DF" strokeWidth="1.8" />
         <line x1="113" y1="127" x2="127" y2="127" stroke="#5C00DF" strokeWidth="1.8" />
-
-        {/* Two Leaping Children Silhouettes */}
         <g fill="#5C00DF">
           <circle cx="82" cy="133" r="3.2" />
           <path d="M82 137 L75 130 M82 137 L89 130 M82 137 L82 146 L76 151 M82 146 L86 152" stroke="#5C00DF" strokeWidth="2.8" strokeLinecap="round" />
           <circle cx="158" cy="133" r="3.2" />
           <path d="M158 137 L151 130 M158 137 L165 130 M158 137 L158 146 L153 152 M158 146 L164 151" stroke="#5C00DF" strokeWidth="2.8" strokeLinecap="round" />
         </g>
-
-        {/* Lime-Green Hillocks & Center Meadow */}
         <path d="M68 160 Q82 146 98 158 Z" fill="#84CC16" />
         <path d="M142 158 Q158 146 172 160 Z" fill="#84CC16" />
         <path d="M98 162 Q120 156 142 162 L120 174 Z" fill="#84CC16" />
-
-        {/* Curved Purple Open Book */}
         <path d="M66 164 Q92 154 120 175 Q148 154 174 164 L174 172 Q148 162 120 180 Q92 162 66 172 Z" fill="#5C00DF" />
         <path d="M68 176 Q92 168 118 182 Q92 178 68 182 Z" fill="#5C00DF" />
         <path d="M172 176 Q148 168 122 182 Q148 178 172 182 Z" fill="#5C00DF" />
@@ -496,18 +545,20 @@ function SekaniLogo({ compact = false }) {
 // =========================================================================
 export default function App() {
   // Navigation & Auth States
-  const [role, setRole] = useState('landing'); // 'landing' | 'parent' | 'teacher' | 'admin'
-  const [parentTab, setParentTab] = useState('today'); // 'today' | 'activities' | 'fees' | 'shop' | 'chat' | 'profile'
-  const [todaySubView, setTodaySubView] = useState('feed'); // 'feed' | 'schedule' | 'progress'
-  const [teacherSubTab, setTeacherSubTab] = useState('care'); // 'care' | 'inbox'
-  const [adminSubTab, setAdminSubTab] = useState('overview'); // 'overview' | 'students' | 'staff'
-  const [schoolInfoTab, setSchoolInfoTab] = useState('about'); // 'about' | 'curriculum' | 'staff' | 'dates' | 'policies'
+  const [role, setRole] = useState('landing'); // 'landing' | 'parent' | 'teacher' | 'admin' | 'finance'
+  const [parentTab, setParentTab] = useState('today');
+  const [todaySubView, setTodaySubView] = useState('feed');
+  const [teacherSubTab, setTeacherSubTab] = useState('care');
+  const [adminSubTab, setAdminSubTab] = useState('overview');
+  const [financeSubTab, setFinanceSubTab] = useState('income'); // 'income' | 'expenses' | 'reconcile' | 'reports'
+  const [schoolInfoTab, setSchoolInfoTab] = useState('about');
 
   // Role Authentication & Privacy Filtering
   const [authenticatedRoles, setAuthenticatedRoles] = useState({
     parent: false,
     teacher: false,
     admin: false,
+    finance: false,
   });
   const [authModalRole, setAuthModalRole] = useState(null);
   const [authInput, setAuthInput] = useState('');
@@ -521,6 +572,7 @@ export default function App() {
   const [staffMembers, setStaffMembers] = useState(INITIAL_STAFF);
   const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
   const [fees, setFees] = useState(INITIAL_FEES);
+  const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
   const [shopOrders, setShopOrders] = useState([]);
   const [messages, setMessages] = useState([
     {
@@ -604,6 +656,20 @@ export default function App() {
   const [admissionParentPhone, setAdmissionParentPhone] = useState('');
   const [admissionHouse, setAdmissionHouse] = useState('Daisies House (9m–2y)');
 
+  // Finance Portal States
+  const [newFeeStudentId, setNewFeeStudentId] = useState('s1');
+  const [newFeeTitle, setNewFeeTitle] = useState('');
+  const [newFeeCategory, setNewFeeCategory] = useState('Tuition');
+  const [newFeeAmount, setNewFeeAmount] = useState('');
+  const [newFeeDiscount, setNewFeeDiscount] = useState('0');
+  const [newExpTitle, setNewExpTitle] = useState('');
+  const [newExpCategory, setNewExpCategory] = useState('Utilities');
+  const [newExpAmount, setNewExpAmount] = useState('');
+  const [newExpMethod, setNewExpMethod] = useState('Airtel Money (SEKANI01)');
+  const [newExpReceiptUrl, setNewExpReceiptUrl] = useState('');
+  const [previewImageUrl, setPreviewImageUrl] = useState('');
+  const [arrearsHouseFilter, setArrearsHouseFilter] = useState('all');
+
   // Toast Feedback Banner
   const [toastMsg, setToastMsg] = useState('');
   const triggerToast = (msg) => {
@@ -633,6 +699,7 @@ export default function App() {
               if (Array.isArray(data.staffMembers) && data.staffMembers.length > 0) setStaffMembers(data.staffMembers);
               if (Array.isArray(data.activities)) setActivities(data.activities);
               if (Array.isArray(data.fees) && data.fees.length > 0) setFees(data.fees);
+              if (Array.isArray(data.expenses)) setExpenses(data.expenses);
               if (Array.isArray(data.shopOrders)) setShopOrders(data.shopOrders);
               if (Array.isArray(data.messages)) setMessages(data.messages);
               if (Array.isArray(data.medAuthorizations)) setMedAuthorizations(data.medAuthorizations);
@@ -666,6 +733,7 @@ export default function App() {
         staffMembers,
         activities,
         fees,
+        expenses,
         shopOrders,
         messages,
         medAuthorizations,
@@ -681,6 +749,7 @@ export default function App() {
     staffMembers,
     activities,
     fees,
+    expenses,
     shopOrders,
     messages,
     medAuthorizations,
@@ -689,7 +758,6 @@ export default function App() {
     cloudSynced,
   ]);
 
-  // Automatic Offline Queue Sync when returning to 4G/Wi-Fi
   useEffect(() => {
     if (isOnline && offlineQueue.length > 0) {
       setFeed((prev) => [...offlineQueue, ...prev]);
@@ -699,7 +767,7 @@ export default function App() {
   }, [isOnline, offlineQueue]);
 
   // =========================================================================
-  // DERIVED FAMILY-ISOLATED DATA & HELPERS
+  // DERIVED FINANCIAL & SCHOOL METRICS
   // =========================================================================
   const normalizePhone = (raw) => (raw || '').replace(/\D/g, '').slice(-9);
 
@@ -748,9 +816,39 @@ export default function App() {
   );
 
   const totalPresentCount = students.filter((s) => s.status === 'in').length;
-  const collectedFeesMWK =
-    14250000 +
-    fees.filter((f) => f.status === 'Paid').reduce((sum, f) => sum + f.amountMWK, 0);
+  const totalFeeIncomeMWK = fees
+    .filter((f) => f.status === 'Paid')
+    .reduce((sum, f) => sum + Number(f.amountMWK || 0), 0);
+  const totalShopIncomeMWK = shopOrders.reduce(
+    (sum, o) => sum + Number(o.totalMWK || 0),
+    0
+  );
+  const totalIncomeMWK = totalFeeIncomeMWK + totalShopIncomeMWK;
+  const collectedFeesMWK = 14250000 + totalIncomeMWK;
+  const totalPendingIncomeMWK = fees
+    .filter((f) => f.status !== 'Paid')
+    .reduce((sum, f) => sum + Number(f.amountMWK || 0), 0);
+  const totalApprovedExpensesMWK = expenses
+    .filter((e) => e.status === 'Approved & Paid')
+    .reduce((sum, e) => sum + Number(e.amountMWK || 0), 0);
+  const netCashFlowMWK = totalIncomeMWK - totalApprovedExpensesMWK;
+  const pendingApprovalExpenses = expenses.filter(
+    (e) => e.status === 'Pending Director Approval'
+  );
+  const pendingVerificationFees = fees.filter(
+    (f) => f.status === 'Pending Verification'
+  );
+
+  const channelBalances = PAYMENT_CHANNELS.reduce((acc, ch) => {
+    const keyword = ch.split(' ')[0].toLowerCase();
+    const sum = fees
+      .filter(
+        (f) => f.status === 'Paid' && (f.method || '').toLowerCase().includes(keyword)
+      )
+      .reduce((s, f) => s + Number(f.amountMWK || 0), 0);
+    acc[ch] = sum;
+    return acc;
+  }, {});
 
   // =========================================================================
   // ROLE ACCESS & PIN VERIFICATION
@@ -817,11 +915,20 @@ export default function App() {
       } else {
         setAuthError('Invalid Director PIN. Access restricted to School Director.');
       }
+    } else if (authModalRole === 'finance') {
+      if (authInput.trim() === '3690') {
+        setAuthenticatedRoles((prev) => ({ ...prev, finance: true }));
+        setRole('finance');
+        setAuthModalRole(null);
+        triggerToast('Finance PIN verified • Bursar Portal unlocked');
+      } else {
+        setAuthError('Invalid Finance PIN. Access restricted to Bursar & Director.');
+      }
     }
   };
 
   // =========================================================================
-  // TEACHER CARE LOGGING, PHOTO COMPRESSION & ATTENDANCE
+  // IMAGE COMPRESSION HELPER (REUSED FOR CARE LOGS, STAFF & RECEIPTS)
   // =========================================================================
   const compressImageFile = (file, maxWidth = 480, quality = 0.65) =>
     new Promise((resolve) => {
@@ -842,6 +949,168 @@ export default function App() {
       reader.readAsDataURL(file);
     });
 
+  // =========================================================================
+  // FINANCE & RECEIPT UPLOAD HANDLERS
+  // =========================================================================
+  const handleExpenseReceiptUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const compressed = await compressImageFile(file, 520, 0.7);
+    setNewExpReceiptUrl(compressed);
+    triggerToast('Receipt photo compressed & attached!');
+  };
+
+  const handleParentProofUpload = async (feeId, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const compressed = await compressImageFile(file, 520, 0.7);
+    setFees((prev) =>
+      prev.map((f) =>
+        f.id === feeId
+          ? {
+              ...f,
+              proofUrl: compressed,
+              status: 'Pending Verification',
+              date: 'Uploaded Today',
+            }
+          : f
+      )
+    );
+    triggerToast('Proof of payment uploaded! Sent to Finance for verification.');
+  };
+
+  const handleCreateInvoice = (e) => {
+    e.preventDefault();
+    const rawAmount = parseInt(newFeeAmount, 10) || 0;
+    const discountPct = Math.min(100, Math.max(0, parseInt(newFeeDiscount, 10) || 0));
+    if (!newFeeTitle.trim() || rawAmount <= 0) return;
+    const finalAmount = Math.round(rawAmount * (1 - discountPct / 100));
+    const st = students.find((s) => s.id === newFeeStudentId);
+    const inv = {
+      id: `inv-${Date.now()}`,
+      studentId: newFeeStudentId,
+      title: `${newFeeTitle.trim()}${st ? ` (${st.name})` : ''}${discountPct > 0 ? ` • ${discountPct}% Rebate` : ''}`,
+      category: newFeeCategory,
+      term: 'Term 2 • 2026',
+      amountMWK: finalAmount,
+      status: 'Pending',
+      method: 'Airtel Money / TNM Mpamba / Bank',
+      ref: `INV-${Math.floor(10000 + Math.random() * 89999)}`,
+      date: 'Issued Today',
+      proofUrl: '',
+    };
+    setFees((prev) => [inv, ...prev]);
+    setNewFeeTitle('');
+    setNewFeeAmount('');
+    setNewFeeDiscount('0');
+    triggerToast(`Invoice created: MWK ${finalAmount.toLocaleString()}`);
+  };
+
+  const handleAddExpense = (e) => {
+    e.preventDefault();
+    const amountVal = parseInt(newExpAmount, 10) || 0;
+    if (!newExpTitle.trim() || amountVal <= 0) return;
+    const needsDirectorApproval = amountVal >= 100000;
+    const entry = {
+      id: `exp-${Date.now()}`,
+      title: newExpTitle.trim(),
+      category: newExpCategory,
+      amountMWK: amountVal,
+      date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      method: newExpMethod,
+      status: needsDirectorApproval ? 'Pending Director Approval' : 'Approved & Paid',
+      loggedBy: 'Finance Officer',
+      receiptUrl: newExpReceiptUrl,
+    };
+    setExpenses((prev) => [entry, ...prev]);
+    setNewExpTitle('');
+    setNewExpAmount('');
+    setNewExpReceiptUrl('');
+    triggerToast(
+      needsDirectorApproval
+        ? 'Expense logged • Queued for Director approval (≥ MWK 100,000)'
+        : 'Expense logged & paid!'
+    );
+  };
+
+  const handleApproveExpense = (expId) => {
+    setExpenses((prev) =>
+      prev.map((e) => (e.id === expId ? { ...e, status: 'Approved & Paid' } : e))
+    );
+    triggerToast('Expense approved by Director & marked Paid!');
+  };
+
+  const handleDeleteExpense = (expId) => {
+    setExpenses((prev) => prev.filter((e) => e.id !== expId));
+    triggerToast('Expense entry deleted.');
+  };
+
+  const handleVerifyPayment = (feeId) => {
+    setFees((prev) =>
+      prev.map((f) =>
+        f.id === feeId
+          ? {
+              ...f,
+              status: 'Paid',
+              ref: f.ref.startsWith('DUE') ? `VER-${Math.floor(100000 + Math.random() * 899999)}` : f.ref,
+              date: 'Verified Today',
+            }
+          : f
+      )
+    );
+    triggerToast('Payment verified & receipt unlocked for parent!');
+  };
+
+  const handleExportFinanceCSV = () => {
+    const rows = [
+      ['Type', 'Date', 'Category', 'Description', 'Method', 'Reference', 'Status', 'Amount_MWK'],
+      ...fees.map((f) => [
+        'Income',
+        f.date || '',
+        f.category || 'Fees',
+        `"${(f.title || '').replace(/"/g, '""')}"`,
+        f.method || '',
+        f.ref || '',
+        f.status || '',
+        f.amountMWK || 0,
+      ]),
+      ...shopOrders.map((o) => [
+        'Uniform Shop',
+        'Term 2',
+        'Uniforms',
+        `"${(o.studentName + ' - ' + o.itemsSummary).replace(/"/g, '""')}"`,
+        'Mobile Money / Cash',
+        o.id || '',
+        o.status || '',
+        o.totalMWK || 0,
+      ]),
+      ...expenses.map((e) => [
+        'Expense',
+        e.date || '',
+        e.category || '',
+        `"${(e.title || '').replace(/"/g, '""')}"`,
+        e.method || '',
+        e.id || '',
+        e.status || '',
+        -(e.amountMWK || 0),
+      ]),
+    ];
+    const csvContent = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `sekani-finance-report-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    triggerToast('Financial CSV Report downloaded!');
+  };
+
+  // =========================================================================
+  // TEACHER CARE LOGGING & ATTENDANCE
+  // =========================================================================
   const handleTeacherPhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1023,13 +1292,16 @@ export default function App() {
       setFees((prev) => [
         {
           id: `inv-${Date.now()}`,
+          studentId: activeChild.id,
           title: `${act.title} (${activeChild.name})`,
+          category: 'Excursion / Levy',
           term: 'Co-Curricular Trip',
           amountMWK: act.feeMWK,
           status: 'Paid',
           method: 'Airtel Money (SEKANI01)',
           ref: `AM${Math.floor(10000000 + Math.random() * 90000000)}`,
           date: 'Today',
+          proofUrl: '',
         },
         ...prev,
       ]);
@@ -1044,15 +1316,15 @@ export default function App() {
         f.id === feeId
           ? {
               ...f,
-              status: 'Paid',
+              status: 'Pending Verification',
               method: 'Airtel Money (SEKANI01)',
               ref: `AM${Math.floor(10000000 + Math.random() * 90000000)}`,
-              date: 'Paid Today',
+              date: 'Submitted Today',
             }
           : f
       )
     );
-    triggerToast('Mobile Money receipt verified & generated!');
+    triggerToast('Payment logged! Sent to Finance Portal for verification.');
   };
 
   const handleAddToCart = (item) => {
@@ -1104,11 +1376,11 @@ export default function App() {
     };
     setShopOrders((prev) => [order, ...prev]);
     setCart({});
-    triggerToast('Uniform order placed! Ready for collection at Area 3/028 office.');
+    triggerToast('Uniform order placed! Synced to Finance & Office.');
   };
 
   // =========================================================================
-  // DIRECTOR ADMIN HANDLERS (ENROLLMENT, STAFF PHOTOS, BROADCASTS, ORDERS)
+  // DIRECTOR ADMIN HANDLERS
   // =========================================================================
   const handleEnrollStudent = (e) => {
     e.preventDefault();
@@ -1252,18 +1524,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#F4EEFF] via-[#FAF8FF] to-[#EEF2FF] flex flex-col items-center justify-center p-2 sm:p-4 font-sans text-stone-900">
       {/* Top Role Switcher & Live Cloud Status Bar */}
-      <div className="w-full max-w-[430px] mb-2.5 flex items-center justify-between gap-1.5 bg-white/90 backdrop-blur-md px-2.5 py-1.5 rounded-2xl border border-purple-200 shadow-xs">
-        <div className="flex items-center gap-1">
+      <div className="w-full max-w-[430px] mb-2.5 flex items-center justify-between gap-1 bg-white/90 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-purple-200 shadow-xs">
+        <div className="flex items-center gap-0.5 overflow-x-auto">
           {[
             { id: 'landing', label: 'Home' },
             { id: 'parent', label: 'Parent' },
             { id: 'teacher', label: 'Teacher' },
+            { id: 'finance', label: 'Finance' },
             { id: 'admin', label: 'Director' },
           ].map((r) => (
             <button
               key={r.id}
               onClick={() => handleSelectRole(r.id)}
-              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
+              className={`px-2 py-1 rounded-xl text-[10px] font-bold transition shrink-0 ${
                 role === r.id
                   ? 'bg-[#5C00DF] text-white shadow-2xs'
                   : 'text-stone-600 hover:bg-purple-50'
@@ -1276,7 +1549,7 @@ export default function App() {
 
         <button
           onClick={() => setIsOnline((prev) => !prev)}
-          className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold border transition ${
+          className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold border transition shrink-0 ${
             isOnline
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-amber-50 text-amber-800 border-amber-300'
@@ -1284,7 +1557,7 @@ export default function App() {
           title="Toggle 4G/Offline sync test"
         >
           {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-          <span>{cloudSynced && isOnline ? 'Live Cloud' : isOnline ? '4G Ready' : 'Offline'}</span>
+          <span>{cloudSynced && isOnline ? 'Live' : isOnline ? '4G' : 'Off'}</span>
         </button>
       </div>
 
@@ -1321,11 +1594,10 @@ export default function App() {
 
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* =========================================================
-              1. LANDING PAGE (SEKANI KINDERGARTEN PORTAL HOME)
+              1. LANDING PAGE
              ========================================================= */}
           {role === 'landing' && (
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {/* Official Emblem & Motto Card */}
               <div className="bg-white rounded-3xl p-4 border border-[#EDE9FE] shadow-xs text-center space-y-2">
                 <SekaniLogo />
                 <div className="inline-flex items-center gap-1.5 bg-purple-50 text-[#5C00DF] px-3 py-1 rounded-full text-[11px] font-extrabold">
@@ -1337,7 +1609,6 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Portal Entry Buttons */}
               <div className="grid grid-cols-1 gap-2.5">
                 <button
                   onClick={() => handleSelectRole('parent')}
@@ -1350,39 +1621,49 @@ export default function App() {
                     <div>
                       <p className="text-sm font-extrabold">Parent & Guardian Portal</p>
                       <p className="text-[11px] text-purple-200">
-                        Live care feed, packed lunch logs, Gate QR & MWK fees
+                        Live care feed, Gate QR, MWK fees & proof upload
                       </p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5" />
                 </button>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={() => handleSelectRole('teacher')}
-                    className="bg-white hover:bg-purple-50 border border-purple-200 p-3 rounded-2xl text-left transition shadow-2xs"
+                    className="bg-white hover:bg-purple-50 border border-purple-200 p-2.5 rounded-2xl text-left transition shadow-2xs"
                   >
-                    <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#1524E1] flex items-center justify-center mb-1.5">
+                    <div className="w-7 h-7 rounded-xl bg-blue-50 text-[#1524E1] flex items-center justify-center mb-1.5">
                       <UserCheck className="w-4 h-4" />
                     </div>
-                    <p className="text-xs font-extrabold text-stone-900">Teacher Mode</p>
-                    <p className="text-[10px] text-stone-500">4 Flower Houses log</p>
+                    <p className="text-[11px] font-extrabold text-stone-900">Teacher</p>
+                    <p className="text-[9px] text-stone-500">Class logs</p>
+                  </button>
+
+                  <button
+                    onClick={() => handleSelectRole('finance')}
+                    className="bg-white hover:bg-emerald-50 border border-emerald-200 p-2.5 rounded-2xl text-left transition shadow-2xs"
+                  >
+                    <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-1.5">
+                      <Wallet className="w-4 h-4" />
+                    </div>
+                    <p className="text-[11px] font-extrabold text-stone-900">Finance</p>
+                    <p className="text-[9px] text-stone-500">MWK & reports</p>
                   </button>
 
                   <button
                     onClick={() => handleSelectRole('admin')}
-                    className="bg-white hover:bg-red-50 border border-red-200 p-3 rounded-2xl text-left transition shadow-2xs"
+                    className="bg-white hover:bg-red-50 border border-red-200 p-2.5 rounded-2xl text-left transition shadow-2xs"
                   >
-                    <div className="w-8 h-8 rounded-xl bg-red-50 text-[#C40911] flex items-center justify-center mb-1.5">
+                    <div className="w-7 h-7 rounded-xl bg-red-50 text-[#C40911] flex items-center justify-center mb-1.5">
                       <Shield className="w-4 h-4" />
                     </div>
-                    <p className="text-xs font-extrabold text-stone-900">Director Portal</p>
-                    <p className="text-[10px] text-stone-500">60-child admin & staff</p>
+                    <p className="text-[11px] font-extrabold text-stone-900">Director</p>
+                    <p className="text-[9px] text-stone-500">Admin & staff</p>
                   </button>
                 </div>
               </div>
 
-              {/* 4 Flower Houses Overview */}
               <div className="bg-white rounded-3xl p-4 border border-[#EDE9FE] space-y-2.5 shadow-2xs">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#5C00DF]">
@@ -1406,7 +1687,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Daily Bag Checklist (Home-Packed Food Policy) */}
               <div className="bg-purple-50 border border-purple-200 rounded-3xl p-3.5 space-y-1.5">
                 <p className="text-xs font-extrabold text-[#5C00DF] flex items-center gap-1.5">
                   <Utensils className="w-4 h-4 text-[#C40911]" />
@@ -1419,7 +1699,6 @@ export default function App() {
                 </ul>
               </div>
 
-              {/* Admissions & School Info Quick Links */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   onClick={() => setShowAdmissionsModal(true)}
@@ -1435,7 +1714,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Contact Footer */}
               <div className="bg-white rounded-2xl p-3 border border-[#EDE9FE] text-[11px] text-stone-600 space-y-1">
                 <p className="font-bold text-stone-900 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#C40911]" />
@@ -1458,7 +1736,6 @@ export default function App() {
              ========================================================= */}
           {role === 'parent' && (
             <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Parent Top Header */}
               <div className="bg-[#5C00DF] text-white px-4 pt-3.5 pb-3 shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
@@ -1491,7 +1768,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Sibling Switcher if guardian has 2+ children */}
                 {visibleFamilyChildren.length > 1 && (
                   <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-white/15 overflow-x-auto">
                     {visibleFamilyChildren.map((child) => (
@@ -1511,12 +1787,9 @@ export default function App() {
                 )}
               </div>
 
-              {/* Parent Main Scrollable Area */}
               <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-                {/* TODAY TAB */}
                 {parentTab === 'today' && (
                   <>
-                    {/* Attendance Status Pill */}
                     <div className="bg-white rounded-2xl p-3 border border-[#EDE9FE] flex items-center justify-between shadow-2xs">
                       <div className="flex items-center gap-2.5">
                         <div
@@ -1541,7 +1814,6 @@ export default function App() {
                       </button>
                     </div>
 
-                    {/* Quick Parent Actions: Health/Meds + Report Absence/Late */}
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={() => setShowHealthModal(true)}
@@ -1599,7 +1871,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Sub-View Switcher: Live Feed | House Schedule | Cambridge Progress */}
                     <div className="grid grid-cols-3 gap-1 bg-purple-100/70 p-1 rounded-2xl">
                       {[
                         { id: 'feed', label: 'Live Feed' },
@@ -1722,7 +1993,6 @@ export default function App() {
                   </>
                 )}
 
-                {/* ACTIVITIES & PERMISSION SLIPS TAB */}
                 {parentTab === 'activities' && (
                   <div className="space-y-3">
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE]">
@@ -1777,7 +2047,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* FEES TAB */}
                 {parentTab === 'fees' && (
                   <div className="space-y-3">
                     <div className="bg-gradient-to-r from-[#5C00DF] to-[#1524E1] text-white rounded-2xl p-4 space-y-1">
@@ -1798,11 +2067,15 @@ export default function App() {
                         className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-stone-400">{inv.term}</span>
+                          <span className="text-[10px] font-bold text-stone-400">
+                            {inv.category || 'Fees'} • {inv.term}
+                          </span>
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                               inv.status === 'Paid'
                                 ? 'bg-emerald-100 text-emerald-800'
+                                : inv.status === 'Pending Verification'
+                                ? 'bg-blue-100 text-[#1524E1]'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
@@ -1810,14 +2083,14 @@ export default function App() {
                           </span>
                         </div>
                         <h3 className="text-xs font-extrabold text-stone-900">{inv.title}</h3>
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-black text-stone-900">
-                            MWK {inv.amountMWK.toLocaleString()}
+                            MWK {Number(inv.amountMWK || 0).toLocaleString()}
                           </span>
                           {inv.status === 'Paid' ? (
                             <button
                               onClick={() =>
-                                triggerToast(`Receipt ${inv.ref} downloaded (PDF)`)
+                                triggerToast(`Receipt ${inv.ref} verified (${inv.date})`)
                               }
                               className="inline-flex items-center gap-1 text-[11px] font-bold text-[#5C00DF] bg-purple-50 px-2.5 py-1.5 rounded-xl"
                             >
@@ -1825,12 +2098,26 @@ export default function App() {
                               <span>Receipt ({inv.ref})</span>
                             </button>
                           ) : (
-                            <button
-                              onClick={() => handlePayFee(inv.id)}
-                              className="bg-[#C40911] hover:bg-red-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold"
-                            >
-                              Log Mobile Money Payment
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                              <label className="inline-flex items-center gap-1 bg-purple-50 hover:bg-purple-100 text-[#5C00DF] px-2.5 py-1.5 rounded-xl text-[10px] font-bold cursor-pointer">
+                                <Upload className="w-3 h-3" />
+                                <span>{inv.proofUrl ? 'Update Proof' : 'Upload Proof'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => handleParentProofUpload(inv.id, e)}
+                                  className="hidden"
+                                />
+                              </label>
+                              {inv.status === 'Pending' && (
+                                <button
+                                  onClick={() => handlePayFee(inv.id)}
+                                  className="bg-[#C40911] hover:bg-red-700 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold"
+                                >
+                                  Log Paid
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -1838,7 +2125,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* UNIFORM SHOP TAB */}
                 {parentTab === 'shop' && (
                   <div className="space-y-3">
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] flex items-center justify-between">
@@ -1943,7 +2229,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* DIRECT TEACHER CHAT TAB */}
                 {parentTab === 'chat' && (
                   <div className="flex flex-col h-full space-y-2.5">
                     <div className="bg-white rounded-2xl p-3 border border-[#EDE9FE] flex items-center justify-between">
@@ -1997,7 +2282,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* CONSENT & SAFEGUARDING PROFILE TAB */}
                 {parentTab === 'profile' && (
                   <div className="space-y-3">
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2.5">
@@ -2072,7 +2356,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* Parent Bottom Navigation Bar */}
               <div className="bg-white border-t border-purple-100 px-2 py-1.5 grid grid-cols-6 shrink-0">
                 {[
                   { id: 'today', label: 'Today', icon: Home },
@@ -2159,7 +2442,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Teacher Sub-Tab Switcher */}
               <div className="px-3.5 pt-2.5 shrink-0">
                 <div className="grid grid-cols-2 gap-1.5 bg-blue-100/70 p-1 rounded-2xl">
                   <button
@@ -2188,7 +2470,6 @@ export default function App() {
               <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
                 {teacherSubTab === 'inbox' ? (
                   <div className="space-y-3">
-                    {/* Parent Absence / Late Arrival Alerts */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
                       <h3 className="text-xs font-bold text-[#1524E1] flex items-center gap-1.5">
                         <CalendarOff className="w-4 h-4" />
@@ -2217,7 +2498,6 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Signed Medication Charts */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
                       <h3 className="text-xs font-bold text-[#C40911] flex items-center gap-1.5">
                         <Pill className="w-4 h-4" />
@@ -2253,7 +2533,6 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Direct Parent Chat Reply */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <h3 className="text-xs font-bold text-stone-900">Parent Messages</h3>
@@ -2304,7 +2583,6 @@ export default function App() {
                   </div>
                 ) : (
                   <>
-                    {/* Quick Care Logger Card */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2.5 shadow-2xs">
                       <div className="flex items-center justify-between">
                         <h2 className="text-xs font-extrabold text-stone-900">
@@ -2381,7 +2659,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* House Attendance & Safe Gate Sign-Out Roster */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
                       <h3 className="text-xs font-extrabold text-stone-900">
                         {CLASSROOMS.find((c) => c.id === selectedClassId)?.name} Roll Call
@@ -2430,7 +2707,526 @@ export default function App() {
           )}
 
           {/* =========================================================
-              4. DIRECTOR OVERVIEW (60-CHILD SCHOOL DASHBOARD)
+              4. FINANCE & BURSAR PORTAL
+             ========================================================= */}
+          {role === 'finance' && (
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="bg-emerald-800 text-white px-4 py-3 shrink-0 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">
+                      Sekani Bursar Office
+                    </span>
+                    <h1 className="text-sm font-extrabold">Finance & Accounts Portal</h1>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={handleExportFinanceCSV}
+                      className="bg-white text-emerald-900 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold flex items-center gap-1 shadow-xs"
+                      title="Export CSV Report"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>CSV</span>
+                    </button>
+                    <button
+                      onClick={() => handleLockRole('finance')}
+                      className="bg-white/15 hover:bg-white/25 text-white p-1.5 rounded-xl"
+                      title="Lock Finance Portal"
+                    >
+                      <Lock className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { id: 'income', label: 'Income' },
+                    { id: 'expenses', label: 'Expenses' },
+                    { id: 'reconcile', label: `Verify (${pendingVerificationFees.length})` },
+                    { id: 'reports', label: 'Reports' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setFinanceSubTab(tab.id)}
+                      className={`py-1.5 rounded-xl text-[10px] font-bold transition ${
+                        financeSubTab === tab.id
+                          ? 'bg-white text-emerald-900'
+                          : 'bg-white/15 text-emerald-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+                {/* 1. INCOME & RECEIVABLES */}
+                {financeSubTab === 'income' && (
+                  <>
+                    <form
+                      onSubmit={handleCreateInvoice}
+                      className="bg-white rounded-2xl p-3.5 border border-emerald-200 space-y-2 shadow-2xs"
+                    >
+                      <h3 className="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+                        <Plus className="w-4 h-4" />
+                        <span>Issue Invoice / Receivable</span>
+                      </h3>
+                      <select
+                        value={newFeeStudentId}
+                        onChange={(e) => setNewFeeStudentId(e.target.value)}
+                        className="w-full bg-[#FAF8FF] border border-emerald-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                      >
+                        {students.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({CLASSROOMS.find((c) => c.id === s.classId)?.name})
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={newFeeTitle}
+                        onChange={(e) => setNewFeeTitle(e.target.value)}
+                        placeholder="Description (e.g. Term 2 Bus Fee, Late Pickup)"
+                        className="w-full bg-[#FAF8FF] border border-emerald-200 rounded-xl px-3 py-2 text-xs"
+                      />
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <select
+                          value={newFeeCategory}
+                          onChange={(e) => setNewFeeCategory(e.target.value)}
+                          className="bg-[#FAF8FF] border border-emerald-200 rounded-xl px-2 py-2 text-[10px] font-bold"
+                        >
+                          <option>Tuition</option>
+                          <option>Transport</option>
+                          <option>Uniforms</option>
+                          <option>Excursion / Levy</option>
+                          <option>Admissions</option>
+                          <option>Late Pickup</option>
+                        </select>
+                        <input
+                          type="number"
+                          required
+                          value={newFeeAmount}
+                          onChange={(e) => setNewFeeAmount(e.target.value)}
+                          placeholder="MWK"
+                          className="bg-[#FAF8FF] border border-emerald-200 rounded-xl px-2.5 py-2 text-xs"
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={newFeeDiscount}
+                          onChange={(e) => setNewFeeDiscount(e.target.value)}
+                          placeholder="% Rebate"
+                          className="bg-[#FAF8FF] border border-emerald-200 rounded-xl px-2 py-2 text-xs"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl text-xs font-bold"
+                      >
+                        Create Invoice & Sync to Parent
+                      </button>
+                    </form>
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-stone-900">
+                        Receivables Ledger ({fees.length} Invoices)
+                      </h3>
+                      {fees.map((inv) => (
+                        <div
+                          key={inv.id}
+                          className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-stone-900 truncate">{inv.title}</p>
+                            <p className="text-[10px] text-stone-500">
+                              {inv.category || 'Fees'} • {inv.ref} • {inv.date}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="font-black text-emerald-800">
+                              MWK {Number(inv.amountMWK || 0).toLocaleString()}
+                            </p>
+                            <span
+                              className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                                inv.status === 'Paid'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : inv.status === 'Pending Verification'
+                                  ? 'bg-blue-100 text-[#1524E1]'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {inv.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {shopOrders.length > 0 && (
+                      <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                        <h3 className="text-xs font-extrabold text-[#5C00DF]">
+                          Uniform Shop Income ({shopOrders.length} Orders)
+                        </h3>
+                        {shopOrders.map((o) => (
+                          <div
+                            key={o.id}
+                            className="p-2 rounded-xl bg-purple-50 border border-purple-100 text-xs flex justify-between"
+                          >
+                            <span className="font-semibold truncate pr-2">
+                              {o.studentName} — {o.itemsSummary}
+                            </span>
+                            <span className="font-black text-[#5C00DF] shrink-0">
+                              MWK {o.totalMWK.toLocaleString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* 2. EXPENSES & PETTY CASH */}
+                {financeSubTab === 'expenses' && (
+                  <>
+                    <form
+                      onSubmit={handleAddExpense}
+                      className="bg-white rounded-2xl p-3.5 border border-red-200 space-y-2 shadow-2xs"
+                    >
+                      <h3 className="text-xs font-extrabold text-[#C40911] flex items-center gap-1.5">
+                        <Receipt className="w-4 h-4" />
+                        <span>Log Expense / Petty Cash</span>
+                      </h3>
+                      <input
+                        type="text"
+                        required
+                        value={newExpTitle}
+                        onChange={(e) => setNewExpTitle(e.target.value)}
+                        placeholder="Expense description (e.g. ESCOM Units, Bus Diesel)"
+                        className="w-full bg-[#FAF8FF] border border-red-200 rounded-xl px-3 py-2 text-xs"
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <select
+                          value={newExpCategory}
+                          onChange={(e) => setNewExpCategory(e.target.value)}
+                          className="bg-[#FAF8FF] border border-red-200 rounded-xl px-2 py-2 text-[11px] font-semibold"
+                        >
+                          {EXPENSE_CATEGORIES.map((c) => (
+                            <option key={c}>{c}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="number"
+                          required
+                          value={newExpAmount}
+                          onChange={(e) => setNewExpAmount(e.target.value)}
+                          placeholder="Amount (MWK)"
+                          className="bg-[#FAF8FF] border border-red-200 rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <select
+                        value={newExpMethod}
+                        onChange={(e) => setNewExpMethod(e.target.value)}
+                        className="w-full bg-[#FAF8FF] border border-red-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                      >
+                        {PAYMENT_CHANNELS.map((ch) => (
+                          <option key={ch}>{ch}</option>
+                        ))}
+                      </select>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-[#C40911] px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>{newExpReceiptUrl ? 'Change Receipt' : 'Upload Receipt Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleExpenseReceiptUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        {newExpReceiptUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setNewExpReceiptUrl('')}
+                            className="text-[10px] font-bold text-stone-500"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+
+                      {newExpReceiptUrl && (
+                        <img
+                          src={newExpReceiptUrl}
+                          alt="Receipt preview"
+                          className="w-full h-24 object-cover rounded-xl border border-red-200"
+                        />
+                      )}
+
+                      <p className="text-[10px] text-stone-500">
+                        Expenses of <strong>MWK 100,000+</strong> automatically go to the Director for approval.
+                      </p>
+
+                      <button
+                        type="submit"
+                        className="w-full bg-[#C40911] hover:bg-red-700 text-white py-2.5 rounded-xl text-xs font-bold"
+                      >
+                        Submit Expense Entry
+                      </button>
+                    </form>
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-stone-900">
+                        Expense Ledger ({expenses.length} Entries)
+                      </h3>
+                      {expenses.map((exp) => (
+                        <div
+                          key={exp.id}
+                          className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-stone-900 truncate">{exp.title}</p>
+                              <p className="text-[10px] text-stone-500">
+                                {exp.category} • {exp.method} • {exp.date}
+                              </p>
+                            </div>
+                            <span className="font-black text-[#C40911] shrink-0">
+                              -MWK {Number(exp.amountMWK || 0).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                                  exp.status === 'Approved & Paid'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {exp.status}
+                              </span>
+                              {exp.receiptUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewImageUrl(exp.receiptUrl)}
+                                  className="text-[10px] font-bold text-[#1524E1] underline"
+                                >
+                                  View Receipt
+                                </button>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExpense(exp.id)}
+                              className="p-1 rounded-lg bg-red-50 text-[#C40911]"
+                              title="Delete expense"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* 3. PAYMENT RECONCILIATION */}
+                {financeSubTab === 'reconcile' && (
+                  <>
+                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-emerald-800">
+                        Malawi Channel Balances (Verified Paid)
+                      </h3>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PAYMENT_CHANNELS.map((ch) => (
+                          <div
+                            key={ch}
+                            className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200"
+                          >
+                            <p className="text-[10px] font-bold text-stone-600 truncate">{ch}</p>
+                            <p className="text-xs font-black text-emerald-900 mt-0.5">
+                              MWK {(channelBalances[ch] || 0).toLocaleString()}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-blue-200 space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-[#1524E1] flex items-center gap-1.5">
+                        <CheckSquare className="w-4 h-4" />
+                        <span>Proof Verification Queue ({pendingVerificationFees.length})</span>
+                      </h3>
+                      {pendingVerificationFees.length === 0 ? (
+                        <p className="text-[11px] text-stone-500">
+                          All uploaded payment proofs have been verified!
+                        </p>
+                      ) : (
+                        pendingVerificationFees.map((f) => (
+                          <div
+                            key={f.id}
+                            className="p-2.5 rounded-xl bg-blue-50/60 border border-blue-200 text-xs space-y-1.5"
+                          >
+                            <div className="flex justify-between font-bold">
+                              <span className="truncate pr-2">{f.title}</span>
+                              <span className="text-[#1524E1] shrink-0">
+                                MWK {Number(f.amountMWK || 0).toLocaleString()}
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-stone-600">
+                              Ref: {f.ref} • {f.method}
+                            </p>
+                            <div className="flex items-center justify-between">
+                              {f.proofUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewImageUrl(f.proofUrl)}
+                                  className="text-[10px] font-bold text-[#5C00DF] underline"
+                                >
+                                  View Uploaded Proof
+                                </button>
+                              ) : (
+                                <span className="text-[10px] text-stone-400">No screenshot</span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyPayment(f.id)}
+                                className="bg-emerald-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold"
+                              >
+                                Verify & Mark Paid
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-amber-200 space-y-2 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-extrabold text-amber-800">
+                          Overdue Arrears & Reminders
+                        </h3>
+                        <select
+                          value={arrearsHouseFilter}
+                          onChange={(e) => setArrearsHouseFilter(e.target.value)}
+                          className="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-[10px] font-bold"
+                        >
+                          <option value="all">All Houses</option>
+                          {CLASSROOMS.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name.replace(' House', '')}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {fees
+                        .filter((f) => {
+                          if (f.status === 'Paid') return false;
+                          if (arrearsHouseFilter === 'all') return true;
+                          const st = students.find((s) => s.id === f.studentId);
+                          return st?.classId === arrearsHouseFilter;
+                        })
+                        .map((f) => {
+                          const st = students.find((s) => s.id === f.studentId);
+                          const waPhone = (st?.guardianPhone || '').replace(/\D/g, '');
+                          const waText = encodeURIComponent(
+                            `Hello from Sekani Kindergarten! Friendly reminder that ${f.title} (MWK ${Number(f.amountMWK || 0).toLocaleString()}) is pending. Pay via Airtel Money SEKANI01 or TNM Mpamba 440912. Thank you!`
+                          );
+                          return (
+                            <div
+                              key={f.id}
+                              className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-bold text-stone-900 truncate">{f.title}</p>
+                                <p className="text-[10px] text-amber-900 font-bold">
+                                  MWK {Number(f.amountMWK || 0).toLocaleString()} • {f.status}
+                                </p>
+                              </div>
+                              <a
+                                href={`https://wa.me/265${waPhone.slice(-9)}?text=${waText}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0"
+                              >
+                                WhatsApp
+                              </a>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </>
+                )}
+
+                {/* 4. FINANCIAL REPORTS */}
+                {financeSubTab === 'reports' && (
+                  <div className="space-y-3">
+                    <div className="bg-gradient-to-br from-emerald-800 to-teal-700 text-white rounded-2xl p-4 space-y-2 shadow-sm">
+                      <p className="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">
+                        Live Term 2 Profit & Loss (P&L)
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <div>
+                          <p className="text-[10px] text-emerald-200">Total Verified Income</p>
+                          <p className="text-base font-black">
+                            MWK {totalIncomeMWK.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-emerald-200">Approved Expenses</p>
+                          <p className="text-base font-black">
+                            MWK {totalApprovedExpensesMWK.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="border-t border-white/20 pt-2 flex items-center justify-between">
+                        <span className="text-xs font-bold">Net Portal Balance</span>
+                        <span className="text-sm font-black">
+                          MWK {netCashFlowMWK.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
+                      <h3 className="text-xs font-extrabold text-stone-900 flex items-center gap-1.5">
+                        <TrendingUp className="w-4 h-4 text-emerald-700" />
+                        <span>Fee Collection Progress</span>
+                      </h3>
+                      <div className="flex justify-between text-xs font-bold">
+                        <span>Collected: MWK {(collectedFeesMWK / 1000000).toFixed(2)}M</span>
+                        <span className="text-stone-500">Target: 17.10M</span>
+                      </div>
+                      <div className="w-full h-3 bg-emerald-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-600 rounded-full"
+                          style={{ width: `${Math.min(100, (collectedFeesMWK / 17100000) * 100)}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-stone-600">
+                        Outstanding Invoices in Portal:{' '}
+                        <strong>MWK {totalPendingIncomeMWK.toLocaleString()}</strong>
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={handleExportFinanceCSV}
+                      className="w-full bg-[#5C00DF] hover:bg-[#4A00B5] text-white py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download Full CSV / Excel Audit Report</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* =========================================================
+              5. DIRECTOR OVERVIEW
              ========================================================= */}
           {role === 'admin' && (
             <div className="flex-1 flex flex-col overflow-hidden">
@@ -2480,7 +3276,6 @@ export default function App() {
               <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
                 {adminSubTab === 'overview' && (
                   <>
-                    {/* Top KPI Cards (Dynamic Live Counts) */}
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="bg-white p-3.5 rounded-2xl border border-[#EDE9FE] shadow-2xs">
                         <p className="text-[11px] text-stone-400 font-semibold">Today’s Attendance</p>
@@ -2498,18 +3293,49 @@ export default function App() {
                         </span>
                       </div>
 
-                      <div className="bg-white p-3.5 rounded-2xl border border-[#EDE9FE] shadow-2xs">
-                        <p className="text-[11px] text-stone-400 font-semibold">Term 2 Fees (MWK)</p>
-                        <p className="text-lg font-extrabold text-stone-900 mt-0.5">
-                          {(collectedFeesMWK / 1000000).toFixed(2)}M
+                      <div className="bg-white p-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
+                        <p className="text-[11px] text-stone-400 font-semibold">Net Cash (Portal)</p>
+                        <p className="text-base font-extrabold text-emerald-800 mt-0.5">
+                          MWK {netCashFlowMWK.toLocaleString()}
                         </p>
-                        <span className="text-[10px] text-amber-700 font-bold">
-                          Target: 17.1M MWK
-                        </span>
+                        <button
+                          onClick={() => handleSelectRole('finance')}
+                          className="text-[10px] text-[#5C00DF] font-bold underline"
+                        >
+                          Open Finance Portal →
+                        </button>
                       </div>
                     </div>
 
-                    {/* Urgent School-Wide Broadcast Publisher */}
+                    {/* Director Expense Approval Queue */}
+                    {pendingApprovalExpenses.length > 0 && (
+                      <div className="bg-amber-50 rounded-2xl p-3.5 border border-amber-300 space-y-2 shadow-2xs">
+                        <h3 className="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                          <AlertTriangle className="w-4 h-4 text-[#C40911]" />
+                          <span>Expenses Pending Your Approval ({pendingApprovalExpenses.length})</span>
+                        </h3>
+                        {pendingApprovalExpenses.map((exp) => (
+                          <div
+                            key={exp.id}
+                            className="bg-white p-2.5 rounded-xl border border-amber-200 text-xs flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-stone-900 truncate">{exp.title}</p>
+                              <p className="text-[10px] text-stone-500">
+                                {exp.category} • MWK {Number(exp.amountMWK || 0).toLocaleString()}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => handleApproveExpense(exp.id)}
+                              className="bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold shrink-0"
+                            >
+                              Approve
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <form
                       onSubmit={handleSendUrgentBroadcast}
                       className="bg-white rounded-2xl p-3.5 border border-red-200 space-y-2 shadow-2xs"
@@ -2535,7 +3361,6 @@ export default function App() {
                       </div>
                     </form>
 
-                    {/* Classroom Breakdown (Dynamic per Flower House) */}
                     <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2.5 shadow-2xs">
                       <h3 className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
                         <Users className="w-4 h-4 text-[#6D28D9]" />
@@ -2567,7 +3392,6 @@ export default function App() {
                       })}
                     </div>
 
-                    {/* Publish New School Event / Permission Slip */}
                     <form
                       onSubmit={handleDirectorAddActivity}
                       className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs"
@@ -2599,7 +3423,6 @@ export default function App() {
                       </button>
                     </form>
 
-                    {/* Uniform Shop Fulfillment */}
                     {shopOrders.length > 0 && (
                       <div className="bg-white rounded-2xl p-3.5 border border-[#EDE9FE] space-y-2 shadow-2xs">
                         <h3 className="text-xs font-extrabold text-stone-900">
@@ -2637,7 +3460,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Malawi Data Protection Compliance Status */}
                     <div className="bg-purple-50 border border-purple-200 rounded-2xl p-3.5 flex items-start gap-2.5">
                       <ShieldCheck className="w-5 h-5 text-[#6D28D9] shrink-0 mt-0.5" />
                       <div className="text-xs text-purple-950">
@@ -2862,7 +3684,27 @@ export default function App() {
           {/* =========================================================
               MODALS & DRAWERS
              ========================================================= */}
-          {/* 1. Express Gate Pickup QR Modal */}
+          {previewImageUrl && (
+            <div className="absolute inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl p-3 w-full space-y-2 shadow-2xl">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-extrabold text-stone-900">Uploaded Receipt / Proof</span>
+                  <button
+                    onClick={() => setPreviewImageUrl('')}
+                    className="p-1.5 rounded-full bg-stone-100 text-stone-700"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <img
+                  src={previewImageUrl}
+                  alt="Uploaded document"
+                  className="w-full max-h-96 object-contain rounded-2xl border border-stone-200"
+                />
+              </div>
+            </div>
+          )}
+
           {showQrModal && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3">
@@ -2917,7 +3759,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 2. Teacher Sign-In / Sign-Out Verification Modal */}
           {checkInModalStudent && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3">
@@ -2971,7 +3812,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 3. Health & Medication Authorization Modal */}
           {showHealthModal && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3 max-h-[85%] flex flex-col">
@@ -3040,7 +3880,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 4. Absence / Late Arrival Notice Modal */}
           {showAbsenceModal && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3">
@@ -3083,7 +3922,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 5. Activity Digital Permission Slip Modal */}
           {selectedActivityModal && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3">
@@ -3126,7 +3964,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 6. Admissions & Campus Visit Modal */}
           {showAdmissionsModal && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3">
@@ -3195,7 +4032,6 @@ export default function App() {
             </div>
           )}
 
-          {/* 7. School Info Drawer (About, Curriculum, Staff, Term Dates, Policies) */}
           {showSchoolInfoDrawer && (
             <div className="absolute inset-0 bg-black/50 backdrop-blur-xs z-30 flex items-end p-3">
               <div className="bg-white w-full rounded-3xl p-4 shadow-2xl space-y-3 h-[84%] flex flex-col">
@@ -3360,7 +4196,7 @@ export default function App() {
             </div>
           )}
 
-          {/* 8. Role Login & 4-Digit Staff PIN Security Modal (Production Secured) */}
+          {/* Role Login & 4-Digit PIN Modal */}
           {authModalRole && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-xs z-40 flex items-center justify-center p-4">
               <div className="bg-white w-full rounded-3xl p-5 shadow-2xl space-y-3.5 border border-purple-200">
@@ -3378,6 +4214,8 @@ export default function App() {
                           ? 'Parent Guardian Sign-In'
                           : authModalRole === 'teacher'
                           ? 'Teacher Classroom PIN'
+                          : authModalRole === 'finance'
+                          ? 'Finance & Bursar PIN'
                           : 'Director Admin PIN'}
                       </h3>
                     </div>
@@ -3413,6 +4251,8 @@ export default function App() {
                         'Enter the phone number registered with Sekani Kindergarten Admissions.'}
                       {authModalRole === 'teacher' &&
                         'Authorized Sekani educators only. Contact Administration if locked.'}
+                      {authModalRole === 'finance' &&
+                        'Authorized Finance Officer & Bursar access only.'}
                       {authModalRole === 'admin' &&
                         'Restricted to Sekani Kindergarten Director & Office.'}
                     </p>
