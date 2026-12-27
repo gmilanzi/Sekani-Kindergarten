@@ -1178,6 +1178,31 @@ export default function App() {
     triggerToast('Staff profile added to Meet Our Team!');
   };
 
+  const handleDeleteStudent = (studentId) => {
+    const target = students.find((s) => s.id === studentId);
+    if (!target) return;
+    const remaining = students.filter((s) => s.id !== studentId);
+    setStudents(remaining);
+    setFeed((prev) => prev.filter((f) => f.studentId !== studentId));
+    setMessages((prev) => prev.filter((m) => m.studentId !== studentId));
+    setMedAuthorizations((prev) => prev.filter((m) => m.studentId !== studentId));
+    setAbsenceNotices((prev) => prev.filter((a) => a.studentId !== studentId));
+    if (selectedChildId === studentId && remaining.length > 0) {
+      setSelectedChildId(remaining[0].id);
+    }
+    if (teacherStudentId === studentId && remaining.length > 0) {
+      setTeacherStudentId(remaining[0].id);
+    }
+    triggerToast(`${target.name} removed from enrolled directory.`);
+  };
+
+  const handleDeleteStaffMember = (staffId) => {
+    const target = staffMembers.find((st) => st.id === staffId);
+    if (!target) return;
+    setStaffMembers((prev) => prev.filter((st) => st.id !== staffId));
+    triggerToast(`${target.name} removed from Team directory.`);
+  };
+
   const handleSendUrgentBroadcast = (e) => {
     e.preventDefault();
     if (!broadcastInput.trim()) return;
@@ -2692,25 +2717,42 @@ export default function App() {
                       <h3 className="text-xs font-extrabold text-stone-900">
                         Enrolled Directory ({students.length} Learners)
                       </h3>
-                      {students.map((s) => {
-                        const house = CLASSROOMS.find((c) => c.id === s.classId);
-                        return (
-                          <div
-                            key={s.id}
-                            className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs flex items-center justify-between"
-                          >
-                            <div>
-                              <p className="font-extrabold text-stone-900">{s.name}</p>
-                              <p className="text-[10px] text-stone-500">
-                                {house?.name} • Guardian: {s.guardianName} ({s.guardianPhone})
-                              </p>
+                      {students.length === 0 ? (
+                        <p className="text-[11px] text-stone-500 text-center py-3">
+                          No learners enrolled yet. Use the form above to add a learner.
+                        </p>
+                      ) : (
+                        students.map((s) => {
+                          const house = CLASSROOMS.find((c) => c.id === s.classId);
+                          return (
+                            <div
+                              key={s.id}
+                              className="p-2.5 rounded-xl bg-[#FAF8FF] border border-purple-100 text-xs flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-extrabold text-stone-900 truncate">{s.name}</p>
+                                <p className="text-[10px] text-stone-500 truncate">
+                                  {house?.name} • Guardian: {s.guardianName} ({s.guardianPhone})
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#5C00DF]">
+                                  {s.qrCode}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteStudent(s.id)}
+                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#C40911] transition"
+                                  title={`Remove ${s.name}`}
+                                  aria-label={`Delete ${s.name}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#5C00DF]">
-                              {s.qrCode}
-                            </span>
-                          </div>
-                        );
-                      })}
+                          );
+                        })
+                      )}
                     </div>
                   </div>
                 )}
@@ -2721,42 +2763,57 @@ export default function App() {
                       <h3 className="text-xs font-extrabold text-[#5C00DF]">
                         Teacher Profiles & Portraits
                       </h3>
-                      {staffMembers.map((st) => (
-                        <div
-                          key={st.id}
-                          className="p-3 rounded-2xl bg-[#FAF8FF] border border-purple-100 flex items-center gap-3"
-                        >
-                          {st.photoUrl ? (
-                            <img
-                              src={st.photoUrl}
-                              alt={st.name}
-                              className="w-12 h-12 rounded-2xl object-cover border border-purple-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-2xl bg-purple-100 text-[#5C00DF] font-extrabold text-sm flex items-center justify-center shrink-0">
-                              {st.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-extrabold text-stone-900 truncate">
-                              {st.name}
-                            </p>
-                            <p className="text-[10px] font-semibold text-[#5C00DF] truncate">
-                              {st.role}
-                            </p>
-                            <label className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#1524E1] cursor-pointer">
-                              <Upload className="w-3 h-3" />
-                              <span>{st.photoUrl ? 'Update Portrait' : 'Upload Photo'}</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => handleStaffPhotoUpload(st.id, e)}
-                                className="hidden"
+                      {staffMembers.length === 0 ? (
+                        <p className="text-[11px] text-stone-500 text-center py-3">
+                          No staff profiles listed yet. Use the form below to add an educator.
+                        </p>
+                      ) : (
+                        staffMembers.map((st) => (
+                          <div
+                            key={st.id}
+                            className="p-3 rounded-2xl bg-[#FAF8FF] border border-purple-100 flex items-center gap-3"
+                          >
+                            {st.photoUrl ? (
+                              <img
+                                src={st.photoUrl}
+                                alt={st.name}
+                                className="w-12 h-12 rounded-2xl object-cover border border-purple-200 shrink-0"
                               />
-                            </label>
+                            ) : (
+                              <div className="w-12 h-12 rounded-2xl bg-purple-100 text-[#5C00DF] font-extrabold text-sm flex items-center justify-center shrink-0">
+                                {st.name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-extrabold text-stone-900 truncate">
+                                {st.name}
+                              </p>
+                              <p className="text-[10px] font-semibold text-[#5C00DF] truncate">
+                                {st.role}
+                              </p>
+                              <label className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#1524E1] cursor-pointer">
+                                <Upload className="w-3 h-3" />
+                                <span>{st.photoUrl ? 'Update Portrait' : 'Upload Photo'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => handleStaffPhotoUpload(st.id, e)}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStaffMember(st.id)}
+                              className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-[#C40911] transition shrink-0"
+                              title={`Remove ${st.name}`}
+                              aria-label={`Delete ${st.name}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
-                        </div>
-                      ))}
+                        ))
+                      )}
                     </div>
 
                     <form
