@@ -1,5 +1,13 @@
 // =========================================================================
-// IMAGE COMPRESSION HELPER (Keeps care photos & receipts lightweight on 4G)
+// IMAGE COMPRESSION & CLOUDINARY UPLOAD HELPER
+// Keeps care photos, payment proofs & receipts lightweight on 4G and
+// stores them on Cloudinary (free tier) so Firestore never hits 1 MB.
+// =========================================================================
+const CLOUDINARY_CLOUD_NAME = 'mxyjj1cf';
+const CLOUDINARY_UPLOAD_PRESET = 'sekani_uploads';
+
+// Keeps care photos, payment proofs & receipts lightweight on 4G and
+// stores them in Firebase Storage so Firestore never hits the 1 MB limit.
 // =========================================================================
 
 /**
@@ -40,3 +48,44 @@ export function compressImageFile(file, maxWidth = 800, quality = 0.72) {
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Compresses an image File and uploads it to Cloudinary (unsigned preset).
+ * Falls back to returning the compressed data URL if offline or upload fails.
+ * @param {File} file - The image file selected by the user.
+ * @param {string} folder - Optional Cloudinary subfolder (e.g. 'care_photos', 'receipts', 'proofs').
+ * @returns {Promise<string>} Public HTTPS image URL (or base64 fallback).
+ */
+export async function uploadImageToCloudinary(file, folder = 'sekani_uploads') {
+  const dataUrl = await compressImageFile(file);
+
+  try {
+    const formData = new FormData();
+    formData.append('file', dataUrl);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    if (folder) {
+      formData.append('folder', folder);
+    }
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Cloudinary upload failed (${response.status})`);
+    }
+
+    const result = await response.json();
+    return result.secure_url || dataUrl;
+  } catch (err) {
+    console.warn('Cloudinary upload fallback to base64:', err);
+    return dataUrl;
+  }
+}
+
+// Export alias so any existing calls keep working seamlessly
+export const uploadImageToStorage = uploadImageToCloudinary;
