@@ -103,6 +103,10 @@ function buildWhatsAppPinUrl(phone, name, roleLabel, pin) {
   return `https://wa.me/265${digits}?text=${encodeURIComponent(message)}`;
 }
 
+// Cloudinary configuration (Free tier — no card required)
+const CLOUDINARY_CLOUD_NAME = 'mxyjj1cf';
+const CLOUDINARY_UPLOAD_PRESET = 'sekani_uploads';
+
 function compressImageFile(file, maxWidth = 800, quality = 0.72) {
   return new Promise((resolve, reject) => {
     if (!file) {
@@ -129,6 +133,27 @@ function compressImageFile(file, maxWidth = 800, quality = 0.72) {
     };
     reader.readAsDataURL(file);
   });
+}
+
+async function uploadImageToCloudinary(file, folder = 'sekani_uploads') {
+  const dataUrl = await compressImageFile(file);
+  try {
+    const formData = new FormData();
+    formData.append('file', dataUrl);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    if (folder) formData.append('folder', folder);
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+      { method: 'POST', body: formData }
+    );
+    if (!response.ok) throw new Error(`Cloudinary upload failed (${response.status})`);
+    const result = await response.json();
+    return result.secure_url || dataUrl;
+  } catch (err) {
+    console.warn('Cloudinary upload fallback to base64:', err);
+    return dataUrl;
+  }
 }
 
 // =========================================================================
@@ -808,7 +833,7 @@ export default function App() {
   // Handlers
   const handleSendMessage = (e) => { e.preventDefault(); if (!newMessage.trim()) return; setMessages((p) => [...p, { id: `m-${Date.now()}`, studentId: activeChild.id, sender: activeGuardianName, isTeacher: false, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text: newMessage.trim() }]); setNewMessage(''); triggerToast('Message sent to classroom teacher.'); };
   const handleTeacherSendReply = (e) => { e.preventDefault(); if (!teacherReplyText.trim()) return; const house = CLASSROOMS.find((c) => c.id === selectedClassId); setMessages((p) => [...p, { id: `m-${Date.now()}`, studentId: teacherReplyStudentId, sender: `${house?.teacher || 'Teacher'} (Teacher)`, isTeacher: true, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text: teacherReplyText.trim() }]); setTeacherReplyText(''); triggerToast('Reply sent to parent.'); };
-  const handleTeacherPhotoSelect = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setTeacherPhotoPreview(await compressImageFile(file)); } catch { triggerToast('Could not process photo.'); } };
+  const handleTeacherPhotoSelect = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setTeacherPhotoPreview(await uploadImageToCloudinary(file, 'sekani_uploads/care_photos')); } catch { triggerToast('Could not process photo.'); } };
   const handleLogTeacherUpdate = (type, title, defaultDesc) => {
     const entry = { id: `f-${Date.now()}`, studentId: teacherStudentId, type, title, description: teacherNote.trim() || defaultDesc, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), author: CLASSROOMS.find((c) => c.id === selectedClassId)?.teacher || 'Teacher', photoUrl: teacherPhotoPreview || '' };
     if (!isOnline) { setOfflineQueue((p) => [...p, entry]); triggerToast('Saved offline — will sync when 4G returns.'); }
@@ -830,11 +855,11 @@ export default function App() {
   const handleUpdateCartQty = (key, delta) => { setCart((p) => ({ ...p, [key]: Math.max(0, (p[key] || 0) + delta) })); };
   const handlePlaceShopOrder = () => { if (!cartEntries.length) return; setShopOrders((p) => [{ id: `ord-${Date.now()}`, studentName: activeChild.name, houseName: activeHouse.name, itemsSummary: cartEntries.map((e) => `${e.qty}x ${e.item.name} (${e.size})`).join(', '), totalMWK: cartTotal, status: 'Order Received' }, ...p]); setCart({}); triggerToast('Uniform order placed! Sekani office will confirm pickup.'); };
   const handleMarkOrderReady = (orderId) => { setShopOrders((p) => p.map((o) => o.id === orderId ? { ...o, status: 'Ready for Gate Pickup' } : o)); triggerToast('Marked Ready for Gate Pickup!'); };
-  const handleParentProofUpload = async (invId, e) => { const file = e.target.files?.[0]; if (!file) return; try { const c = await compressImageFile(file); setFees((p) => p.map((inv) => inv.id === invId ? { ...inv, proofUrl: c, status: 'Pending Verification' } : inv)); triggerToast('Proof uploaded! Sent to Finance Office for verification.'); } catch { triggerToast('Could not upload proof.'); } };
+  const handleParentProofUpload = async (invId, e) => { const file = e.target.files?.[0]; if (!file) return; try { const url = await uploadImageToCloudinary(file, 'sekani_uploads/proofs'); setFees((p) => p.map((inv) => inv.id === invId ? { ...inv, proofUrl: url, status: 'Pending Verification' } : inv)); triggerToast('Proof uploaded! Sent to Finance Office for verification.'); } catch { triggerToast('Could not upload proof.'); } };
   const handlePayFee = (invId) => { setFees((p) => p.map((inv) => inv.id === invId ? { ...inv, status: 'Pending Verification' } : inv)); triggerToast('Marked as Pending Verification by Bursar Office.'); };
   const handleCreateInvoice = (e) => { e.preventDefault(); const base = Number(newFeeAmount) || 0; const rebate = Math.min(100, Math.max(0, Number(newFeeDiscount) || 0)); const finalMWK = Math.round(base * (1 - rebate / 100)); setFees((p) => [{ id: `inv-${Date.now()}`, studentId: newFeeStudentId, title: newFeeTitle.trim(), category: newFeeCategory, term: 'Term 2 • 2026', amountMWK: finalMWK, status: 'Pending', method: 'Bank Transfer / Office Cash', ref: `INV-${String(Date.now()).slice(-5)}`, date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), proofUrl: '' }, ...p]); setNewFeeTitle(''); setNewFeeAmount(''); setNewFeeDiscount('0'); triggerToast(`Invoice created (MWK ${finalMWK.toLocaleString()}).`); };
   const handleVerifyPayment = (invId) => { setFees((p) => p.map((inv) => inv.id === invId ? { ...inv, status: 'Paid' } : inv)); triggerToast('Payment verified & receipt issued!'); };
-  const handleExpenseReceiptUpload = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setNewExpReceiptUrl(await compressImageFile(file)); } catch { triggerToast('Could not read receipt photo.'); } };
+  const handleExpenseReceiptUpload = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setNewExpReceiptUrl(await uploadImageToCloudinary(file, 'sekani_uploads/receipts')); } catch { triggerToast('Could not read receipt photo.'); } };
   const handleAddExpense = (e) => { e.preventDefault(); const amount = Number(newExpAmount) || 0; const status = amount >= 100000 ? 'Pending Director Approval' : 'Approved & Paid'; setExpenses((p) => [{ id: `exp-${Date.now()}`, title: newExpTitle.trim(), category: newExpCategory, amountMWK: amount, date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), method: newExpMethod, status, loggedBy: 'Finance Officer', receiptUrl: newExpReceiptUrl }, ...p]); setNewExpTitle(''); setNewExpAmount(''); setNewExpReceiptUrl(''); triggerToast(status === 'Pending Director Approval' ? 'Sent to Director for approval (MWK 100,000+).' : 'Expense logged and approved.'); };
   const handleApproveExpense = (expId) => { setExpenses((p) => p.map((ex) => ex.id === expId ? { ...ex, status: 'Approved & Paid' } : ex)); triggerToast('Expense approved!'); };
   const handleDeleteExpense = (expId) => { setExpenses((p) => p.filter((ex) => ex.id !== expId)); triggerToast('Expense deleted.'); };
@@ -845,7 +870,7 @@ export default function App() {
     const link = document.createElement('a'); link.href = url; link.download = 'sekani_finance_report.csv'; link.click(); URL.revokeObjectURL(url);
     triggerToast('CSV Audit Report downloaded!');
   };
-  const handleAdPhotoUpload = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setAdPhotoUrl(await compressImageFile(file)); } catch { triggerToast('Could not process business photo.'); } };
+  const handleAdPhotoUpload = async (e) => { const file = e.target.files?.[0]; if (!file) return; try { setAdPhotoUrl(await uploadImageToCloudinary(file, 'sekani_uploads/marketplace')); } catch { triggerToast('Could not process business photo.'); } };
   const handleSubmitMarketplaceAd = (e) => { e.preventDefault(); const extra = Math.max(0, parseInt(adExtraItems, 10) || 0); const base = adPlan === 'Featured' ? 30000 : 15000; setMarketplaceAds((p) => [{ id: `ad-${Date.now()}`, businessName: adBizName.trim(), ownerName: `${activeGuardianName} (${activeHouse.name} Parent)`, category: adCategory, plan: adPlan, baseMWK: base, extraItems: extra, totalMWK: base + extra * 5000, phone: adPhone.trim(), description: adDesc.trim(), paymentMethod: adPayMethod, paymentRef: adPayRef.trim() || 'PENDING', status: 'Pending Review', photoUrl: adPhotoUrl }, ...p]); setAdBizName(''); setAdDesc(''); setAdPayRef(''); setAdPhotoUrl(''); setAdExtraItems(0); setShowAdModal(false); triggerToast('Ad submitted for Director approval!'); };
   const handleUpdateAdStatus = (adId, nextStatus) => { setMarketplaceAds((p) => p.map((a) => a.id === adId ? { ...a, status: nextStatus } : a)); triggerToast(`Listing updated to ${nextStatus}.`); };
   const handleDeleteMarketplaceAd = (adId) => { setMarketplaceAds((p) => p.filter((a) => a.id !== adId)); triggerToast('Marketplace listing removed.'); };
@@ -854,7 +879,7 @@ export default function App() {
   const handleEnrollStudent = (e) => { e.preventDefault(); const pin = generateFourDigitPin(); setStudents((p) => [...p, { id: `s-${Date.now()}`, name: newStudentName.trim(), classId: newStudentClass, guardianName: newGuardianName.trim(), guardianPhone: newGuardianPhone.trim(), loginPin: pin, allergy: newStudentAllergy.trim() || 'None', status: 'out', checkInTime: 'Not arrived yet', qrCode: `SEK-2026-${String(Date.now()).slice(-4)}`, pickups: [{ id: `p-${Date.now()}`, name: newGuardianName.trim(), relation: 'Guardian', idNumber: 'Verified' }] }]); setNewStudentName(''); setNewGuardianName(''); setNewGuardianPhone(''); setNewStudentAllergy('None'); triggerToast(`Enrolled! Parent PIN generated: ${pin}`); };
   const handleResetStudentPin = (id) => { const pin = generateFourDigitPin(); setStudents((p) => p.map((s) => s.id === id ? { ...s, loginPin: pin } : s)); triggerToast(`New Parent PIN generated: ${pin}`); };
   const handleDeleteStudent = (id) => { setStudents((p) => p.filter((s) => s.id !== id)); triggerToast('Learner removed from directory.'); };
-  const handleStaffPhotoUpload = async (staffId, e) => { const file = e.target.files?.[0]; if (!file) return; try { const c = await compressImageFile(file); setStaffMembers((p) => p.map((st) => st.id === staffId ? { ...st, photoUrl: c } : st)); triggerToast('Staff portrait updated.'); } catch { triggerToast('Could not upload staff photo.'); } };
+  const handleStaffPhotoUpload = async (staffId, e) => { const file = e.target.files?.[0]; if (!file) return; try { const url = await uploadImageToCloudinary(file, 'sekani_uploads/staff'); setStaffMembers((p) => p.map((st) => st.id === staffId ? { ...st, photoUrl: url } : st)); triggerToast('Staff portrait updated.'); } catch { triggerToast('Could not upload staff photo.'); } };
   const handleAddStaffMember = (e) => { e.preventDefault(); const pin = generateFourDigitPin(); setStaffMembers((p) => [...p, { id: `st-${Date.now()}`, name: newStaffName.trim(), role: newStaffRole.trim(), phone: newStaffPhone.trim(), loginPin: pin, qualification: newStaffQual.trim() || 'Early Childhood Educator', bio: 'Dedicated member of the Sekani Kindergarten teaching team.', photoUrl: '' }]); setNewStaffName(''); setNewStaffRole(''); setNewStaffPhone(''); setNewStaffQual(''); triggerToast(`Educator added! Staff PIN generated: ${pin}`); };
   const handleResetStaffPin = (id) => { const pin = generateFourDigitPin(); setStaffMembers((p) => p.map((st) => st.id === id ? { ...st, loginPin: pin } : st)); triggerToast(`New Staff PIN generated: ${pin}`); };
   const handleDeleteStaffMember = (id) => { setStaffMembers((p) => p.filter((st) => st.id !== id)); triggerToast('Staff member removed.'); };
@@ -932,4 +957,3 @@ export default function App() {
       </div>
     </div>
   );
-}
